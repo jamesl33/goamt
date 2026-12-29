@@ -26,10 +26,10 @@ import (
 	"github.com/asticode/go-astisub"
 )
 
-// bitmapCodecs - Subtitle codecs which are images rather than text, these can't be converted to SRT.
+// bitmapCodecs lists the subtitle codecs which are images rather than text, these can't be converted to SRT.
 var bitmapCodecs = []string{"hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub"}
 
-// stream - A subtitle stream as reported by 'ffprobe'.
+// stream is a subtitle stream as reported by 'ffprobe'.
 type stream struct {
 	Index     int    `json:"index"`
 	CodecName string `json:"codec_name"`
@@ -38,7 +38,7 @@ type stream struct {
 	} `json:"tags"`
 }
 
-// extractEmbedded - Extract every English text subtitle stream; forced tracks are included since that is where
+// extractEmbedded extracts every English text subtitle stream; forced tracks are included since that is where
 // translations of made-up languages usually live.
 func extractEmbedded(path, dir string) (*astisub.Subtitles, error) {
 	streams, err := subtitleStreams(path)
@@ -76,7 +76,7 @@ func extractEmbedded(path, dir string) (*astisub.Subtitles, error) {
 	return subtitles, nil
 }
 
-// subtitleStreams - List the subtitle streams in the media file.
+// subtitleStreams lists the subtitle streams in the media file.
 func subtitleStreams(path string) ([]stream, error) {
 	command := exec.Command(
 		"ffprobe",
@@ -107,7 +107,7 @@ func subtitleStreams(path string) ([]stream, error) {
 	return probe.Streams, nil
 }
 
-// isEnglishText - Whether a subtitle stream is English text. Matroska defaults an unset language to English, and
+// isEnglishText reports whether a subtitle stream is English text. Matroska defaults an unset language to English, and
 // ffprobe reports that as no language tag at all.
 func isEnglishText(language, codec string) bool {
 	return (language == "" || language == "eng") && !utils.ContainsString(bitmapCodecs, codec)

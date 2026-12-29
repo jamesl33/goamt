@@ -20,19 +20,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// createOptions - Encapsulates the options for the create sub-command.
+// createOptions encapsulates the options for the create sub-command.
 var createOptions = struct {
 	database string
 }{}
 
-// createCommand - The create sub-command, used to create a new empty goamt SQLite database.
+// createCommand is the create sub-command, used to create a new empty goamt SQLite database.
 var createCommand = &cobra.Command{
 	RunE:  create,
 	Short: "Create a new goamt SQLite database",
 	Use:   "create",
 }
 
-// init - Initialize the flags/arguments for the create sub-command.
+// init initializes the flags/arguments for the create sub-command.
 func init() {
 	createCommand.Flags().StringVarP(
 		&createOptions.database,
@@ -45,7 +45,7 @@ func init() {
 	markFlagRequired(createCommand, "database")
 }
 
-// create - Run the create sub-command, this will create a new empty goamt SQLite database file.
+// create runs the create sub-command, this will create a new empty goamt SQLite database file.
 func create(_ *cobra.Command, _ []string) error {
 	db, err := database.Create(createOptions.database)
 	if err != nil {

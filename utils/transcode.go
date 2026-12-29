@@ -24,7 +24,7 @@ import (
 	"github.com/apex/log"
 )
 
-// TranscodeFile - Use ffmpeg to transcode the file at the provided path on the given AMD GPU (VAAPI decode/encode via
+// TranscodeFile uses ffmpeg to transcode the file at the provided path on the given AMD GPU (VAAPI decode/encode via
 // /dev/dri/renderD<128+gpu>), note that the resulting file will have the
 // '.transcoding.mp4' extension.
 func TranscodeFile(path string, gpu int) error {
@@ -41,8 +41,8 @@ func TranscodeFile(path string, gpu int) error {
 	return nil
 }
 
-// firstPass - Run the first pass, this doesn't perform any transcoding; it simply gets the loudnorm stats which will be
-// used in the second pass the achieve the best normalisation results.
+// firstPass runs the first pass, this doesn't perform any transcoding; it simply gets the loudnorm stats which will be
+// used in the second pass to achieve the best normalisation results.
 func firstPass(path string) (*LoudnormStats, error) {
 	command := exec.Command(
 		"ffmpeg",
@@ -87,7 +87,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 	return lns, nil
 }
 
-// secondPass - Run the second pass transcoding the input file using the loudnorm stats from the first pass.
+// secondPass runs the second pass transcoding the input file using the loudnorm stats from the first pass.
 func secondPass(path string, lns *LoudnormStats, gpu int) error {
 	command := exec.Command(
 		"ffmpeg",
@@ -137,7 +137,7 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 	return nil
 }
 
-// CombinedOutput - Run the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
+// CombinedOutput runs the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
 // started the process exits, which would otherwise kill ffmpeg when the runtime retires an idle thread.
 func CombinedOutput(command *exec.Cmd) ([]byte, error) {
 	runtime.LockOSThread()

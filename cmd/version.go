@@ -22,7 +22,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// versionCommand - The version sub-command, used to determine the current version of goamt.
+// versionCommand is the version sub-command, used to determine the current version of goamt.
 var versionCommand = &cobra.Command{
 	Use:   "version",
 	Short: "Display version information",

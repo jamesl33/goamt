@@ -18,29 +18,29 @@ import (
 	"database/sql"
 )
 
-// Query - Encapsulates the options for an SQLite query.
+// Query encapsulates the options for an SQLite query.
 type Query struct {
 	Query     string
 	Arguments []interface{}
 }
 
-// Queryable - Narrow interface which represents a queryable struct e.g. *sql.DB or *sql.Tx.
+// Queryable is a narrow interface which represents a queryable struct e.g. *sql.DB or *sql.Tx.
 type Queryable interface {
 	Query(query string, args ...interface{}) (*sql.Rows, error)
 }
 
-// Executable - Narrow interface which represents an executable struct e.g. *sql.DB or *sql.Tx.
+// Executable is a narrow interface which represents an executable struct e.g. *sql.DB or *sql.Tx.
 type Executable interface {
 	Exec(query string, args ...interface{}) (sql.Result, error)
 }
 
-// ScanCallback - Readability wrapper around the sql.Scan function.
+// ScanCallback is a readability wrapper around the sql.Scan function.
 type ScanCallback func(dest ...interface{}) error
 
-// RowCallback - The function which will be will run for each row returned by a query.
+// RowCallback is the function which will be will run for each row returned by a query.
 type RowCallback func(scan ScanCallback) error
 
-// ExecuteQuery - Execute the given query against the provided database returning the number of rows affected.
+// ExecuteQuery executes the given query against the provided database returning the number of rows affected.
 func ExecuteQuery(db Executable, query Query) (int64, error) {
 	res, err := db.Exec(query.Query, query.Arguments...)
 	if err != nil {
@@ -50,7 +50,7 @@ func ExecuteQuery(db Executable, query Query) (int64, error) {
 	return res.RowsAffected()
 }
 
-// QueryRow - Utility function to execute a query which is only expected to return a single row. Note that in the event
+// QueryRow executes a query which is only expected to return a single row. Note that in the event
 // that more than one row is returned, only the first will be scanned.
 func QueryRow(db Queryable, query Query, dest ...interface{}) error {
 	rows, err := db.Query(query.Query, query.Arguments...)
@@ -70,7 +70,7 @@ func QueryRow(db Queryable, query Query, dest ...interface{}) error {
 	return rows.Scan(dest...)
 }
 
-// QueryRows - Utility function to execute a query an run the provided callback for each row returned.
+// QueryRows executes a query and runs the provided callback for each row returned.
 func QueryRows(db Queryable, query Query, callback RowCallback) error {
 	rows, err := db.Query(query.Query, query.Arguments...)
 	if err != nil {

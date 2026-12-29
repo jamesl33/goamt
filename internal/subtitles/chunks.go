@@ -21,21 +21,21 @@ import (
 )
 
 const (
-	// chunkLength - The length of audio given to each whisper run; whisper detects the language once per run, so
+	// chunkLength is the length of audio given to each whisper run; whisper detects the language once per run, so
 	// shorter chunks follow language changes more closely.
 	chunkLength = 60 * time.Second
 
-	// chunkOverlap - The overlap between consecutive chunks, giving the model context either side of a cut.
+	// chunkOverlap is the overlap between consecutive chunks, giving the model context either side of a cut.
 	chunkOverlap = 10 * time.Second
 )
 
-// chunk - A section of audio to run whisper on, only cues starting in [keepFrom, keepTo) belong to this chunk.
+// chunk is a section of audio to run whisper on, only cues starting in [keepFrom, keepTo) belong to this chunk.
 type chunk struct {
 	start, length    time.Duration
 	keepFrom, keepTo time.Duration
 }
 
-// chunks - Split the duration into overlapping chunks; the first chunk owns from zero and the last owns to the end,
+// chunks splits the duration into overlapping chunks; the first chunk owns from zero and the last owns to the end,
 // otherwise the cut between two chunks is the midpoint of their overlap.
 func chunks(duration time.Duration) []chunk {
 	step := chunkLength - chunkOverlap
@@ -66,7 +66,7 @@ func chunks(duration time.Duration) []chunk {
 	return result
 }
 
-// owned - Shift the subtitles from the chunk's local time to media time, keeping those which start in its region.
+// owned shifts the subtitles from the chunk's local time to media time, keeping those which start in its region.
 func (c chunk) owned(subtitles *astisub.Subtitles) *astisub.Subtitles {
 	subtitles.Add(c.start)
 

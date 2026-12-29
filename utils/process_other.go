@@ -19,5 +19,5 @@ package utils
 
 import "os/exec"
 
-// SetProcessAttributes - Only Linux is supported, this exists to allow building/testing on other platforms.
+// SetProcessAttributes does nothing; only Linux is supported, this exists to allow building/testing on other platforms.
 func SetProcessAttributes(_ *exec.Cmd) {}

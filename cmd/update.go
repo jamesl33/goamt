@@ -31,13 +31,13 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// updateOptions - Encapsulates the options for the update sub-command.
+// updateOptions encapsulates the options for the update sub-command.
 var updateOptions = struct {
 	database, path string
 	threads        int
 }{}
 
-// updateCommand - The update sub-command, used to update the goamt SQLite database by walking the provided path and
+// updateCommand is the update sub-command, used to update the goamt SQLite database by walking the provided path and
 // hashing and inserting media files as untranscoded entries.
 var updateCommand = &cobra.Command{
 	RunE:  update,
@@ -45,7 +45,7 @@ var updateCommand = &cobra.Command{
 	Use:   "update",
 }
 
-// init - Initialize the flags/arguments for the update sub-command.
+// init initializes the flags/arguments for the update sub-command.
 func init() {
 	updateCommand.Flags().StringVarP(
 		&updateOptions.database,
@@ -76,7 +76,7 @@ func init() {
 	markFlagRequired(updateCommand, "path")
 }
 
-// update - Run the update sub-command, this will walk the provided path hashing and inserting media files as
+// update runs the update sub-command, this will walk the provided path hashing and inserting media files as
 // untranscoded entries in the provided goamt SQLite database.
 func update(_ *cobra.Command, _ []string) error {
 	group, ctx := errgroup.WithContext(signalHandler())

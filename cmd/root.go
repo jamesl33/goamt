@@ -18,19 +18,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// rootCommand - Represents the root goamt command and encapsulates all the supported sub-commands.
+// rootCommand represents the root goamt command and encapsulates all the supported sub-commands.
 var rootCommand = &cobra.Command{
 	Short:         "An automatic media transcoder written in Go with an emphasis on ease of management and performance",
 	SilenceErrors: true,
 	SilenceUsage:  true,
 }
 
-// init - Initialize the root command by adding all the supported sub-commands.
+// init initializes the root command by adding all the supported sub-commands.
 func init() {
 	rootCommand.AddCommand(versionCommand, convertCommand, createCommand, updateCommand, transcodeCommand)
 }
 
-// Execute - Execute goamt, returning any errors raised during the operation of the chosen sub-command.
+// Execute executes goamt, returning any errors raised during the operation of the chosen sub-command.
 func Execute() error {
 	return rootCommand.Execute()
 }

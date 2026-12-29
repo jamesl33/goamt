@@ -34,20 +34,20 @@ import (
 	"gopkg.in/yaml.v2"
 )
 
-// convertOptions - Encapsulates the options for the convert sub-command.
+// convertOptions encapsulates the options for the convert sub-command.
 var convertOptions = struct {
 	source, sink string
 	threads      int
 }{}
 
-// convertCommand - The convert sub-command, used to convert a pytranscoder yaml file into a goamt SQLite database.
+// convertCommand is the convert sub-command, used to convert a pytranscoder yaml file into a goamt SQLite database.
 var convertCommand = &cobra.Command{
 	RunE:  convert,
 	Short: "Convert from the pytranscoder yaml format into the goamt SQLite format",
 	Use:   "convert",
 }
 
-// init - Initialize the flags/arguments for the convert sub-command.
+// init initializes the flags/arguments for the convert sub-command.
 func init() {
 	convertCommand.Flags().StringVarP(
 		&convertOptions.source,
@@ -78,7 +78,7 @@ func init() {
 	markFlagRequired(convertCommand, "database")
 }
 
-// convert - Run the convert sub-command, this will create a new goamt SQLite database then concurrently hash and insert
+// convert runs the convert sub-command, this will create a new goamt SQLite database then concurrently hash and insert
 // any media files found in the existing pytranscoder yaml file.
 func convert(_ *cobra.Command, _ []string) error {
 	group, ctx := errgroup.WithContext(signalHandler())
@@ -134,7 +134,7 @@ func convert(_ *cobra.Command, _ []string) error {
 	return nil
 }
 
-// queueEntries - Convert the provided slice of paths into entries and process them using the provided group, stopping
+// queueEntries converts the provided slice of paths into entries and processes them using the provided group, stopping
 // early when the context is cancelled.
 func queueEntries(ctx context.Context, group *errgroup.Group, db *database.Database, paths []string,
 	populateTranscoded bool) {

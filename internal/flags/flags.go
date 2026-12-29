@@ -22,13 +22,13 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// positiveInt - A flag value which rejects anything less than one; a non-positive thread/entry count would panic or
+// positiveInt is a flag value which rejects anything less than one; a non-positive thread/entry count would panic or
 // leave the worker pool without any workers.
 type positiveInt struct {
 	value *int
 }
 
-// String - Implements 'pflag.Value'.
+// String implements 'pflag.Value'.
 func (p positiveInt) String() string {
 	if p.value == nil {
 		return "0"
@@ -37,7 +37,7 @@ func (p positiveInt) String() string {
 	return strconv.Itoa(*p.value)
 }
 
-// Set - Implements 'pflag.Value'.
+// Set implements 'pflag.Value'.
 func (p positiveInt) Set(s string) error {
 	value, err := strconv.Atoi(s)
 	if err != nil {
@@ -53,12 +53,12 @@ func (p positiveInt) Set(s string) error {
 	return nil
 }
 
-// Type - Implements 'pflag.Value'.
+// Type implements 'pflag.Value'.
 func (p positiveInt) Type() string {
 	return "int"
 }
 
-// PositiveIntVarP - Like 'pflag.FlagSet.IntVarP', but the flag must be at least one.
+// PositiveIntVarP is like 'pflag.FlagSet.IntVarP', but the flag must be at least one.
 func PositiveIntVarP(flags *pflag.FlagSet, p *int, name, shorthand string, value int, usage string) {
 	*p = value
 	flags.VarP(positiveInt{value: p}, name, shorthand, usage)

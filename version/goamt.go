@@ -14,5 +14,5 @@
 
 package version
 
-// Version - The current goamt version, will be printed by the version sub-command.
+// Version is the current goamt version, will be printed by the version sub-command.
 const Version = "0.1.0"

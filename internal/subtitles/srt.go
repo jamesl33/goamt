@@ -22,7 +22,7 @@ import (
 	"github.com/asticode/go-astisub"
 )
 
-// readSRT - Read the cues from the SRT file at the provided path.
+// readSRT reads the cues from the SRT file at the provided path.
 func readSRT(path string) (*astisub.Subtitles, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -39,7 +39,7 @@ func readSRT(path string) (*astisub.Subtitles, error) {
 	return parsed, nil
 }
 
-// writeSRT - Write the subtitles to an SRT file, nothing is written when there are no cues.
+// writeSRT writes the subtitles to an SRT file, nothing is written when there are no cues.
 func writeSRT(path string, subtitles *astisub.Subtitles) error {
 	if len(subtitles.Items) == 0 {
 		return nil

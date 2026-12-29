@@ -18,5 +18,5 @@ import (
 	"errors"
 )
 
-// ErrQueryReturnedNoRows - Returned when the SQLite query didn't return any rows.
+// ErrQueryReturnedNoRows is returned when the SQLite query didn't return any rows.
 var ErrQueryReturnedNoRows = errors.New("query returned no rows")

@@ -27,7 +27,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// markFlagRequired - Mark the provided flag as required panicking if it was not found.
+// markFlagRequired marks the provided flag as required panicking if it was not found.
 func markFlagRequired(command *cobra.Command, flag string) {
 	err := command.MarkFlagRequired(flag)
 	if err != nil {
@@ -35,13 +35,13 @@ func markFlagRequired(command *cobra.Command, flag string) {
 	}
 }
 
-// transcodeFunc - The function used to transcode entries, used to allow unit testing.
+// transcodeFunc is the function used to transcode entries, used to allow unit testing.
 var transcodeFunc = utils.TranscodeFile
 
-// subtitlesFunc - The function used to generate subtitles for entries, used to allow unit testing.
+// subtitlesFunc is the function used to generate subtitles for entries, used to allow unit testing.
 var subtitlesFunc = subtitles.Generate
 
-// upsertEntry - Update the hash for the provided entry then upsert it into the SQLite database.
+// upsertEntry updates the hash for the provided entry then upserts it into the SQLite database.
 func upsertEntry(db *database.Database, entry value.Entry) error {
 	var err error
 	entry.Hash, err = utils.HashFile(entry.Path)
@@ -52,7 +52,7 @@ func upsertEntry(db *database.Database, entry value.Entry) error {
 	return db.Upsert(entry)
 }
 
-// transcodeEntry - Transcode the provided entry on the GPU matching the worker index, note that this entry should
+// transcodeEntry transcodes the provided entry on the GPU matching the worker index, note that this entry should
 // already exist in the provided database.
 func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 	log.WithFields(entry).Info("Beginning job to transcode entry")

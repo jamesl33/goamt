@@ -14,7 +14,7 @@
 
 package utils
 
-// ContainsString - Returns a boolean indicating whether the provided slice contains the given element.
+// ContainsString returns a boolean indicating whether the provided slice contains the given element.
 func ContainsString(s []string, i string) bool {
 	for _, e := range s {
 		if e == i {

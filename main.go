@@ -26,7 +26,7 @@ import (
 	"github.com/pkg/errors"
 )
 
-// main - Setup logging, then execute goamt.
+// main sets up logging, then executes goamt.
 func main() {
 	log.SetHandler(utils.NewLoggingHandler())
 

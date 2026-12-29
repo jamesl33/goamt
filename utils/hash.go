@@ -23,18 +23,18 @@ import (
 )
 
 const (
-	// BufferSize - The amount of data read from disk before seeking to the next location in the file.
+	// BufferSize is the amount of data read from disk before seeking to the next location in the file.
 	BufferSize = 4096
 
-	// MaxSeekSize - The max size of a seek operation, this has the affect of reading 'BufferSize' amount of data for
+	// MaxSeekSize is the max size of a seek operation, this has the effect of reading 'BufferSize' amount of data for
 	// every 'MaxSeekSize' until we reach the end of the file.
 	MaxSeekSize = 64 * 1024 * 1024
 )
 
-// table - IEEE CRC32 table, use a global variable to avoid atomic operations in 'MakeTable' function.
+// table is the IEEE CRC32 table, use a global variable to avoid atomic operations in 'MakeTable' function.
 var table = crc32.MakeTable(crc32.IEEE)
 
-// HashFile - Open then hash the file at the provided path.
+// HashFile opens then hashes the file at the provided path.
 func HashFile(path string) (uint32, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -45,7 +45,7 @@ func HashFile(path string) (uint32, error) {
 	return hashReader(file)
 }
 
-// hashReader - Return the CRC32 hash of the provided ReadSeeker.
+// hashReader returns the CRC32 hash of the provided ReadSeeker.
 func hashReader(reader io.ReadSeeker) (uint32, error) {
 	var (
 		buffer [BufferSize]byte

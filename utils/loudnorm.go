@@ -21,7 +21,7 @@ import (
 	"fmt"
 )
 
-// LoudnormStats - Represents the raw stats from the first pass with the loudnorm filter which will be used in the
+// LoudnormStats represents the raw stats from the first pass with the loudnorm filter which will be used in the
 // second pass.
 type LoudnormStats struct {
 	MeasuredI         string `json:"input_i"`
@@ -31,7 +31,7 @@ type LoudnormStats struct {
 	TargetOffset      string `json:"target_offset"`
 }
 
-// NewLoudnormStats - Parse the loudnorm stats, which are the last JSON object in the provided ffmpeg output.
+// NewLoudnormStats parses the loudnorm stats, which are the last JSON object in the provided ffmpeg output.
 func NewLoudnormStats(output []byte) (*LoudnormStats, error) {
 	start := bytes.LastIndex(output, []byte("{"))
 	if start == -1 {

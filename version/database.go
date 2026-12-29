@@ -14,19 +14,19 @@
 
 package version
 
-// DatabaseVersion - Represents a goamt SQLite database version (stored in the 'user_version').
+// DatabaseVersion represents a goamt SQLite database version (stored in the 'user_version').
 type DatabaseVersion uint32
 
 const (
-	// DatabaseVersionOne - Initial release version.
+	// DatabaseVersionOne is the initial release version.
 	DatabaseVersionOne DatabaseVersion = iota + 1
 
-	// DatabaseVersionCurrent - Convenience alias to avoid having to update the version in multiple places when bumping
+	// DatabaseVersionCurrent is a convenience alias to avoid having to update the version in multiple places when bumping
 	// the version number.
 	DatabaseVersionCurrent = DatabaseVersionOne
 )
 
-// Supported - Returns a boolean indicating whether this database version is supported by goamt.
+// Supported returns a boolean indicating whether this database version is supported by goamt.
 func (d DatabaseVersion) Supported() bool {
 	return d != 0 && d <= 1
 }

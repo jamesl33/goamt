@@ -32,14 +32,14 @@ import (
 	"github.com/pkg/errors"
 )
 
-// Database - Represents a connection to a goamt SQLite database and exposes a thread safe interface.
+// Database represents a connection to a goamt SQLite database and exposes a thread safe interface.
 type Database struct {
 	db   *sql.DB
 	txns int
 	lock sync.Mutex
 }
 
-// Create - Create a new database, returning an error if an existing database already exists.
+// Create creates a new database, returning an error if an existing database already exists.
 func Create(path string) (*Database, error) {
 	if utils.PathExists(path) {
 		return nil, &ErrAlreadyExists{what: "database", where: path}
@@ -61,7 +61,7 @@ func Create(path string) (*Database, error) {
 	return &Database{db: db}, nil
 }
 
-// createTables - Initialise the version and tables for a new database.
+// createTables initialises the version and tables for a new database.
 func createTables(db *sql.DB) error {
 	err := sqlite.SetPragma(db, sqlite.PragmaUserVersion, version.DatabaseVersionCurrent)
 	if err != nil {
@@ -102,7 +102,7 @@ func createTables(db *sql.DB) error {
 	return nil
 }
 
-// Open - Open an existing database returning an error if the provided database is missing or an unsupported version.
+// Open opens an existing database returning an error if the provided database is missing or an unsupported version.
 func Open(path string) (*Database, error) {
 	if !utils.PathExists(path) {
 		return nil, &ErrNotFound{what: "database", where: path}
@@ -122,7 +122,7 @@ func Open(path string) (*Database, error) {
 	return database, nil
 }
 
-// initialise - Check the version of the opened database then recover any incomplete jobs.
+// initialise checks the version of the opened database then recovers any incomplete jobs.
 func initialise(db *sql.DB, path string) (*Database, error) {
 	var userVersion uint32
 	err := sqlite.GetPragma(db, sqlite.PragmaUserVersion, &userVersion)
@@ -146,7 +146,7 @@ func initialise(db *sql.DB, path string) (*Database, error) {
 	return database, nil
 }
 
-// recoverIncompleteJobs - Scan then handle any in-progress transcode jobs; this will revert or complete jobs depending
+// recoverIncompleteJobs scans then handles any in-progress transcode jobs; this will revert or complete jobs depending
 // on their status.
 func (d *Database) recoverIncompleteJobs() error {
 	callback := func(scan sqlite.ScanCallback) error {
@@ -178,7 +178,7 @@ func (d *Database) recoverIncompleteJobs() error {
 	return nil
 }
 
-// jobTranscoded - Returns a boolean indicating whether the transcode for the provided entry finished (so that the job
+// jobTranscoded returns a boolean indicating whether the transcode for the provided entry finished (so that the job
 // should be completed rather than rolled back); the source is replaced by the target before the database is updated.
 func jobTranscoded(entry value.Entry) bool {
 	target := utils.ReplaceExtension(entry.Path, value.TargetExtension)
@@ -197,7 +197,7 @@ func jobTranscoded(entry value.Entry) bool {
 	return err == nil && hash != entry.Hash
 }
 
-// completeIncompleteJob - Complete the incomplete transcode job for the provided entry.
+// completeIncompleteJob completes the incomplete transcode job for the provided entry.
 func (d *Database) completeIncompleteJob(entry value.Entry) error {
 	log.WithFields(entry).Info("Completing incomplete job")
 
@@ -219,7 +219,7 @@ func (d *Database) completeIncompleteJob(entry value.Entry) error {
 	return nil
 }
 
-// rollbackIncompleteJob - Rollback the incomplete transcode job for the provided entry.
+// rollbackIncompleteJob rolls back the incomplete transcode job for the provided entry.
 func (d *Database) rollbackIncompleteJob(entry value.Entry) error {
 	log.WithFields(entry).Info("Rolling back incomplete job")
 
@@ -231,7 +231,7 @@ func (d *Database) rollbackIncompleteJob(entry value.Entry) error {
 	return d.cancelTranscoding(entry)
 }
 
-// addJob - Add a new job to the jobs table indicating the provided entry is going to be transcoded.
+// addJob adds a new job to the jobs table indicating the provided entry is going to be transcoded.
 func (d *Database) addJob(db sqlite.Executable, entry value.Entry) error {
 	log.WithFields(entry).Debug("Added job for entry")
 
@@ -244,7 +244,7 @@ func (d *Database) addJob(db sqlite.Executable, entry value.Entry) error {
 	return err
 }
 
-// removeJob - Remove the job corresponding to the provided entry from the jobs table.
+// removeJob removes the job corresponding to the provided entry from the jobs table.
 func (d *Database) removeJob(db sqlite.Executable, entry value.Entry) error {
 	log.WithFields(entry).Debug("Removing job for entry")
 
@@ -257,7 +257,7 @@ func (d *Database) removeJob(db sqlite.Executable, entry value.Entry) error {
 	return err
 }
 
-// Close - Close the database, the database should not be used after it has been closed.
+// Close closes the database, the database should not be used after it has been closed.
 func (d *Database) Close() error {
 	d.lock.Lock()
 	defer d.lock.Unlock()
@@ -272,7 +272,7 @@ func (d *Database) Close() error {
 	return d.db.Close()
 }
 
-// Upsert - Update or insert the provided entry into the database; the entry will be updated in the event of a hash
+// Upsert updates or inserts the provided entry into the database; the entry will be updated in the event of a hash
 // conflict.
 func (d *Database) Upsert(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
@@ -305,7 +305,7 @@ func (d *Database) Upsert(entry value.Entry) error {
 	})
 }
 
-// Remove - Remove the provided entry from the database; this will also remove any incomplete jobs for the provided
+// Remove removes the provided entry from the database; this will also remove any incomplete jobs for the provided
 // entry.
 func (d *Database) Remove(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
@@ -330,7 +330,7 @@ func (d *Database) Remove(entry value.Entry) error {
 	})
 }
 
-// BeginTranscoding - Retrieve an untranscoded entry from the database, note that a job will be created for the provided
+// BeginTranscoding retrieves an untranscoded entry from the database, note that a job will be created for the provided
 // entry which should be completed/cancelled (in the event of a failure, this will happen the next time the database is
 // opened).
 func (d *Database) BeginTranscoding() (value.Entry, error) {
@@ -358,7 +358,7 @@ func (d *Database) BeginTranscoding() (value.Entry, error) {
 	})
 }
 
-// CompleteTranscoding - Rehash and mark the provided entry as having been transcoded.
+// CompleteTranscoding rehashes and marks the provided entry as having been transcoded.
 func (d *Database) CompleteTranscoding(entry value.Entry) error {
 	hash, err := utils.HashFile(entry.Path)
 	if err != nil {
@@ -387,7 +387,7 @@ func (d *Database) CompleteTranscoding(entry value.Entry) error {
 	})
 }
 
-// cancelTranscoding - Remove the job for the provided entry.
+// cancelTranscoding removes the job for the provided entry.
 func (d *Database) cancelTranscoding(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
 		err := d.removeJob(tx, entry)
@@ -399,7 +399,7 @@ func (d *Database) cancelTranscoding(entry value.Entry) error {
 	})
 }
 
-// wrapTransaction - Run the provided callback within a transaction (correctly handling the completion/rollback).
+// wrapTransaction runs the provided callback within a transaction (correctly handling the completion/rollback).
 func (d *Database) wrapTransaction(callback func(tx *sql.Tx) error) error {
 	d.lock.Lock()
 	defer d.lock.Unlock()
@@ -430,13 +430,13 @@ func (d *Database) wrapTransaction(callback func(tx *sql.Tx) error) error {
 	return err
 }
 
-// beginLOCKED - Utility function to log and being a new transaction.
+// beginLOCKED logs and begins a new transaction.
 func (d *Database) beginLOCKED() (*sql.Tx, error) {
 	log.WithField("number", d.txns+1).Debug("Beginning transaction")
 	return d.db.Begin()
 }
 
-// commitLOCKED - Utility function to log and commit the provided transaction.
+// commitLOCKED logs and commits the provided transaction.
 func (d *Database) commitLOCKED(tx *sql.Tx) error {
 	log.WithField("number", d.txns+1).Debug("Committing transaction")
 
@@ -447,7 +447,7 @@ func (d *Database) commitLOCKED(tx *sql.Tx) error {
 	return tx.Commit()
 }
 
-// rollbackLOCKED - Utility function to log and rollback the provided transaction.
+// rollbackLOCKED logs and rolls back the provided transaction.
 func (d *Database) rollbackLOCKED(tx *sql.Tx) error {
 	log.WithField("number", d.txns+1).Debug("Rolling back transaction")
 

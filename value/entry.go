@@ -18,7 +18,7 @@ import (
 	"github.com/apex/log"
 )
 
-// Entry - Represents an entry in the SQLite database, used when interacting with a '*database.Database'.
+// Entry represents an entry in the SQLite database, used when interacting with a '*database.Database'.
 type Entry struct {
 	ID         int
 	Path       string
@@ -27,7 +27,7 @@ type Entry struct {
 	Hash       uint32
 }
 
-// Fields - Implement the fielder interface for the apex log module, note that fields with a default value will be
+// Fields implements the fielder interface for the apex log module, note that fields with a default value will be
 // omitted.
 func (e Entry) Fields() log.Fields {
 	fields := make(log.Fields)

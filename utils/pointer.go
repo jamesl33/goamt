@@ -14,7 +14,7 @@
 
 package utils
 
-// Int64P - Utility function to return a pointer to the provided integer.
+// Int64P returns a pointer to the provided integer.
 func Int64P(n int64) *int64 {
 	return &n
 }

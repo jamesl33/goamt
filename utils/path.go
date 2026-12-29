@@ -20,13 +20,13 @@ import (
 	"strings"
 )
 
-// PathExists - Returns a boolean indicating whether the provided path exists.
+// PathExists returns a boolean indicating whether the provided path exists.
 func PathExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// ReplaceExtension - Replace the extension for the provided path with the given extension.
+// ReplaceExtension replaces the extension for the provided path with the given extension.
 func ReplaceExtension(path, extension string) string {
 	return strings.TrimSuffix(path, filepath.Ext(path)) + extension
 }

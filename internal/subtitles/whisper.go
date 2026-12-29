@@ -28,7 +28,7 @@ import (
 	"github.com/asticode/go-astisub"
 )
 
-// translateAudio - Translate the audio to English, one overlapping chunk at a time so that each chunk has its
+// translateAudio translates the audio to English, one overlapping chunk at a time so that each chunk has its
 // language detected independently.
 func translateAudio(path, dir, model string, gpu int) (*astisub.Subtitles, error) {
 	duration, err := mediaDuration(path)
@@ -50,7 +50,7 @@ func translateAudio(path, dir, model string, gpu int) (*astisub.Subtitles, error
 	return subtitles, nil
 }
 
-// translateChunk - Extract the chunk's audio then run whisper on it, 'base' is the path prefix for the temporary files.
+// translateChunk extracts the chunk's audio then runs whisper on it, 'base' is the path prefix for the temporary files.
 func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtitles, error) {
 	wav := base + ".wav"
 
@@ -95,7 +95,7 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 	return readSRT(base + ".srt")
 }
 
-// mediaDuration - Get the duration of the media file.
+// mediaDuration gets the duration of the media file.
 func mediaDuration(path string) (time.Duration, error) {
 	command := exec.Command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path)
 
@@ -115,7 +115,7 @@ func mediaDuration(path string) (time.Duration, error) {
 	return time.Duration(value * float64(time.Second)), nil
 }
 
-// seconds - Format the duration as fractional seconds for ffmpeg.
+// seconds formats the duration as fractional seconds for ffmpeg.
 func seconds(d time.Duration) string {
 	return strconv.FormatFloat(d.Seconds(), 'f', 3, 64)
 }

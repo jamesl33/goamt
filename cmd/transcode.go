@@ -29,20 +29,20 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// transcodeOptions - Encapsulates the options for the transcode sub-command.
+// transcodeOptions encapsulates the options for the transcode sub-command.
 var transcodeOptions = struct {
 	database, path, whisperModel string
 	entries, threads             int
 }{}
 
-// transcodeCommand - The transcode sub-command, used to transcode a number of entries in the goamt database.
+// transcodeCommand is the transcode sub-command, used to transcode a number of entries in the goamt database.
 var transcodeCommand = &cobra.Command{
 	RunE:  transcode,
 	Short: "Concurrently transcode a number of files",
 	Use:   "transcode",
 }
 
-// init - Initialize the flags/arguments for the transcode sub-command.
+// init initializes the flags/arguments for the transcode sub-command.
 func init() {
 	transcodeCommand.Flags().StringVarP(
 		&transcodeOptions.database,
@@ -89,7 +89,7 @@ func init() {
 	markFlagRequired(transcodeCommand, "path")
 }
 
-// transcode - Run the transcode sub-command, this will transcode a number of entries in the SQLite database then update
+// transcode runs the transcode sub-command, this will transcode a number of entries in the SQLite database then update
 // the transcoded timestamp (to avoid re-transcoding).
 func transcode(_ *cobra.Command, _ []string) error {
 	group, ctx := errgroup.WithContext(signalHandler())
@@ -141,7 +141,7 @@ func transcode(_ *cobra.Command, _ []string) error {
 	return nil
 }
 
-// beginTranscoding - Begin transcoding up to 'count' entries, removing entries which no longer exist.
+// beginTranscoding begins transcoding up to 'count' entries, removing entries which no longer exist.
 func beginTranscoding(db *database.Database, count int) ([]value.Entry, error) {
 	entries := make([]value.Entry, 0, count)
 

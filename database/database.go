@@ -158,9 +158,7 @@ func (d *Database) recoverIncompleteJobs() error {
 
 		log.WithFields(entry).Warn("Found incomplete job")
 
-		hash, err := utils.HashFile(entry.Path)
-		if (err == nil && hash != entry.Hash) || (!utils.PathExists(entry.Path) &&
-			utils.PathExists(utils.ReplaceExtension(entry.Path, value.TranscodingExtension))) {
+		if jobTranscoded(entry) {
 			return d.completeIncompleteJob(entry)
 		}
 
@@ -178,6 +176,25 @@ func (d *Database) recoverIncompleteJobs() error {
 	}
 
 	return nil
+}
+
+// jobTranscoded - Returns a boolean indicating whether the transcode for the provided entry finished (so that the job
+// should be completed rather than rolled back); the source is replaced by the target before the database is updated.
+func jobTranscoded(entry value.Entry) bool {
+	target := utils.ReplaceExtension(entry.Path, value.TargetExtension)
+
+	if !utils.PathExists(entry.Path) {
+		return utils.PathExists(utils.ReplaceExtension(entry.Path, value.TranscodingExtension)) ||
+			utils.PathExists(target)
+	}
+
+	// The source and target share a path, so a changed hash means that the target has already been renamed over it
+	if target != entry.Path {
+		return false
+	}
+
+	hash, err := utils.HashFile(entry.Path)
+	return err == nil && hash != entry.Hash
 }
 
 // completeIncompleteJob - Complete the incomplete transcode job for the provided entry.

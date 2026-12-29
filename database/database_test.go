@@ -273,6 +273,26 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			expectedFiles: []string{"test.mp4"},
 			expectedJobs:  make([]int, 0),
 		},
+		{
+			name:           "OneJobSourceRemovedTargetRenamed",
+			initialEntries: []value.Entry{{Path: "test.avi", Discovered: 42, Hash: hash([]byte("old_contents"))}},
+			initialFiles:   []string{"test.mp4"},
+			initialJobs:    []int{1},
+			expectedEntries: []value.Entry{
+				{Path: "test.mp4", Discovered: 42, Transcoded: utils.Int64P(0), Hash: hash([]byte("0"))},
+			},
+			expectedFiles: []string{"test.mp4"},
+			expectedJobs:  make([]int, 0),
+		},
+		{
+			name:            "OneJobSourceChangedNoTarget",
+			initialEntries:  []value.Entry{{Path: "test.avi", Discovered: 42, Hash: hash([]byte("old_contents"))}},
+			initialFiles:    []string{"test.avi"},
+			initialJobs:     []int{1},
+			expectedEntries: []value.Entry{{Path: "test.avi", Discovered: 42, Hash: hash([]byte("old_contents"))}},
+			expectedFiles:   []string{"test.avi"},
+			expectedJobs:    make([]int, 0),
+		},
 	}
 
 	for _, test := range tests {

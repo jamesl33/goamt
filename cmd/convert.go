@@ -82,8 +82,8 @@ func init() {
 // convert runs the convert sub-command, this will create a new goamt SQLite database then concurrently hash and insert
 // any media files found in the existing pytranscoder yaml file.
 func convert(_ *cobra.Command, _ []string) error {
-	group, ctx := errgroup.WithContext(signalHandler())
-	group.SetLimit(convertOptions.threads)
+	g, ctx := errgroup.WithContext(signalHandler())
+	g.SetLimit(convertOptions.threads)
 
 	if !file.Exists(convertOptions.source) {
 		return fmt.Errorf("source file '%s' not found", convertOptions.source)
@@ -119,10 +119,10 @@ func convert(_ *cobra.Command, _ []string) error {
 
 	// We should insert the untranscoded list first so that any more up-to-date entries in the transcoded list overwrite
 	// those in the untranscoded list.
-	queueEntries(ctx, group, db, sort.StringSlice(overlay.Untranscoded), false)
-	queueEntries(ctx, group, db, sort.StringSlice(overlay.Transcoded), true)
+	queueEntries(ctx, g, db, sort.StringSlice(overlay.Untranscoded), false)
+	queueEntries(ctx, g, db, sort.StringSlice(overlay.Transcoded), true)
 
-	err = group.Wait()
+	err = g.Wait()
 	if err != nil {
 		return errors.Wrap(err, "failed to process entries")
 	}
@@ -137,8 +137,13 @@ func convert(_ *cobra.Command, _ []string) error {
 
 // queueEntries converts the provided slice of paths into entries and processes them using the provided group, stopping
 // early when the context is cancelled.
-func queueEntries(ctx context.Context, group *errgroup.Group, db *database.Database, paths []string,
-	populateTranscoded bool) {
+func queueEntries(
+	ctx context.Context,
+	g *errgroup.Group,
+	db *database.Database,
+	paths []string,
+	populateTranscoded bool,
+) {
 	for _, path := range paths {
 		if ctx.Err() != nil {
 			return
@@ -153,7 +158,12 @@ func queueEntries(ctx context.Context, group *errgroup.Group, db *database.Datab
 			transcoded = pointer.Int64(discovered)
 		}
 
-		entry := value.Entry{Path: path, Discovered: discovered, Transcoded: transcoded}
-		group.Go(func() error { return upsertEntry(db, entry) })
+		entry := value.Entry{
+			Path:       path,
+			Discovered: discovered,
+			Transcoded: transcoded,
+		}
+
+		g.Go(func() error { return upsertEntry(db, entry) })
 	}
 }

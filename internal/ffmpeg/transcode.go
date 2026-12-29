@@ -93,15 +93,21 @@ func firstPass(path string) (*LoudnormStats, error) {
 // on macOS (the GPU index is unused), VAAPI elsewhere.
 func hwArgs(gpu int) ([]string, []string) {
 	if runtime.GOOS == "darwin" {
-		return []string{"-hwaccel", "videotoolbox"}, []string{"-vcodec", "h264_videotoolbox", "-q:v", "65"}
+		in := []string{"-hwaccel", "videotoolbox"}
+		out := []string{"-vcodec", "h264_videotoolbox", "-q:v", "65"}
+
+		return in, out
 	}
 
-	return []string{
-			"-hwaccel", "vaapi",
-			"-hwaccel_device", fmt.Sprintf("/dev/dri/renderD%d", 128+gpu),
-			"-hwaccel_output_format", "vaapi",
-		},
-		[]string{"-vcodec", "h264_vaapi", "-qp", "23"}
+	in := []string{
+		"-hwaccel", "vaapi",
+		"-hwaccel_device", fmt.Sprintf("/dev/dri/renderD%d", 128+gpu),
+		"-hwaccel_output_format", "vaapi",
+	}
+
+	out := []string{"-vcodec", "h264_vaapi", "-qp", "23"}
+
+	return in, out
 }
 
 // secondPass runs the second pass transcoding the input file using the loudnorm stats from the first pass.

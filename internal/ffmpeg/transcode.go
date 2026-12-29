@@ -17,6 +17,7 @@ package ffmpeg
 import (
 	"fmt"
 	"os/exec"
+	"runtime"
 
 	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/process"
@@ -88,14 +89,28 @@ func firstPass(path string) (*LoudnormStats, error) {
 	return lns, nil
 }
 
+// hwArgs returns the hardware decode (input) and video encode (output) arguments for the current platform; VideoToolbox
+// on macOS (the GPU index is unused), VAAPI elsewhere.
+func hwArgs(gpu int) ([]string, []string) {
+	if runtime.GOOS == "darwin" {
+		return []string{"-hwaccel", "videotoolbox"}, []string{"-vcodec", "h264_videotoolbox", "-q:v", "65"}
+	}
+
+	return []string{
+			"-hwaccel", "vaapi",
+			"-hwaccel_device", fmt.Sprintf("/dev/dri/renderD%d", 128+gpu),
+			"-hwaccel_output_format", "vaapi",
+		},
+		[]string{"-vcodec", "h264_vaapi", "-qp", "23"}
+}
+
 // secondPass runs the second pass transcoding the input file using the loudnorm stats from the first pass.
 func secondPass(path string, lns *LoudnormStats, gpu int) error {
-	command := exec.Command(
-		"ffmpeg",
-		"-y",
-		"-hwaccel", "vaapi",
-		"-hwaccel_device", fmt.Sprintf("/dev/dri/renderD%d", 128+gpu),
-		"-hwaccel_output_format", "vaapi",
+	hwIn, hwOut := hwArgs(gpu)
+
+	args := []string{"-y"}
+	args = append(args, hwIn...)
+	args = append(args,
 		"-i",
 		path,
 		"-map_chapters", "-1",
@@ -106,8 +121,6 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 		"-profile:v", "high",
 		"-level:v", "40",
 		"-acodec", "aac",
-		"-vcodec", "h264_vaapi",
-		"-qp", "23",
 		"-af",
 		fmt.Sprintf(
 			"loudnorm=linear=true:measured_i=%s:measured_tp=%s:measured_lra=%s:measured_thresh=%s:offset=%s",
@@ -117,8 +130,11 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 			lns.MeasuredThreshold,
 			lns.TargetOffset,
 		),
-		file.ReplaceExtension(path, value.TranscodingExtension),
 	)
+	args = append(args, hwOut...)
+	args = append(args, file.ReplaceExtension(path, value.TranscodingExtension))
+
+	command := exec.Command("ffmpeg", args...)
 
 	process.SetAttributes(command)
 

@@ -19,12 +19,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
-	"syscall"
 
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
-	"golang.org/x/sys/unix"
 )
 
 // LoudnormStats - Represents the raw stats from the first pass with the loudnorm filter which will be used in the
@@ -69,10 +67,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 		"-",
 	)
 
-	command.SysProcAttr = &unix.SysProcAttr{
-		Pdeathsig: syscall.SIGINT,
-		Setpgid:   true,
-	}
+	setProcessAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,
@@ -134,10 +129,7 @@ func secondPass(path string, lns *LoudnormStats) error {
 		ReplaceExtension(path, value.TranscodingExtension),
 	)
 
-	command.SysProcAttr = &unix.SysProcAttr{
-		Pdeathsig: syscall.SIGINT,
-		Setpgid:   true,
-	}
+	setProcessAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,

@@ -90,6 +90,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 func secondPass(path string, lns *LoudnormStats) error {
 	command := exec.Command(
 		"ffmpeg",
+		"-y",
 		"-i",
 		path,
 		"-map_chapters", "-1",

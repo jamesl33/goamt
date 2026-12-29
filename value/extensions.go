@@ -22,6 +22,9 @@ const (
 	// TranscodingExtension - The extension used for files which are being transcoded; this is a temporary extension
 	// which will be renamed to the target extension upon completion.
 	TranscodingExtension = ".transcoding" + TargetExtension
+
+	// SubtitleExtension - The extension for the English subtitles written next to transcoded files.
+	SubtitleExtension = ".en.srt"
 )
 
 // SupportedExtensions - The list of extensions supported by goamt i.e. the files that will be detected by the update

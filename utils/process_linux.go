@@ -21,9 +21,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// setProcessAttributes - Ensure the process is terminated if goamt dies, and that it's isolated from terminal signals
+// SetProcessAttributes - Ensure the process is terminated if goamt dies, and that it's isolated from terminal signals
 // so that an interrupt lets in-flight work complete.
-func setProcessAttributes(command *exec.Cmd) {
+func SetProcessAttributes(command *exec.Cmd) {
 	command.SysProcAttr = &unix.SysProcAttr{
 		Pdeathsig: syscall.SIGINT,
 		Setpgid:   true,

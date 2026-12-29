@@ -18,6 +18,7 @@ import (
 	"os"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/subtitles"
 	"github.com/jamesl33/goamt/utils"
 	"github.com/jamesl33/goamt/value"
 
@@ -36,6 +37,9 @@ func markFlagRequired(command *cobra.Command, flag string) {
 
 // transcodeFunc - The function used to transcode entries, used to allow unit testing.
 var transcodeFunc = utils.TranscodeFile
+
+// subtitlesFunc - The function used to generate subtitles for entries, used to allow unit testing.
+var subtitlesFunc = subtitles.Generate
 
 // upsertEntry - Update the hash for the provided entry then upsert it into the SQLite database.
 func upsertEntry(db *database.Database, entry value.Entry) error {
@@ -56,6 +60,15 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 	err := transcodeFunc(entry.Path, gpu)
 	if err != nil {
 		return errors.Wrap(err, "failed to transcode file")
+	}
+
+	// Run on the transcoded file (timestamps may change during transcoding), before the source is removed
+	if transcodeOptions.whisperModel != "" {
+		err = subtitlesFunc(entry.Path, utils.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
+			transcodeOptions.whisperModel)
+		if err != nil {
+			return errors.Wrap(err, "failed to generate subtitles")
+		}
 	}
 
 	err = os.Remove(entry.Path)

@@ -57,7 +57,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 		"-",
 	)
 
-	setProcessAttributes(command)
+	SetProcessAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,
@@ -66,7 +66,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 
 	log.WithFields(fields).Debugf("Running first pass")
 
-	output, err := combinedOutput(command)
+	output, err := CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'ffmpeg': %w", err)
@@ -119,7 +119,7 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 		ReplaceExtension(path, value.TranscodingExtension),
 	)
 
-	setProcessAttributes(command)
+	SetProcessAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,
@@ -128,7 +128,7 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 
 	log.WithFields(fields).Debugf("Running second pass")
 
-	output, err := combinedOutput(command)
+	output, err := CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return fmt.Errorf("failed to run 'ffmpeg': %w", err)
@@ -137,9 +137,9 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 	return nil
 }
 
-// combinedOutput - Run the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
+// CombinedOutput - Run the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
 // started the process exits, which would otherwise kill ffmpeg when the runtime retires an idle thread.
-func combinedOutput(command *exec.Cmd) ([]byte, error) {
+func CombinedOutput(command *exec.Cmd) ([]byte, error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 

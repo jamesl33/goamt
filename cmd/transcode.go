@@ -31,8 +31,8 @@ import (
 
 // transcodeOptions - Encapsulates the options for the transcode sub-command.
 var transcodeOptions = struct {
-	database, path   string
-	entries, threads int
+	database, path, whisperModel string
+	entries, threads             int
 }{}
 
 // transcodeCommand - The transcode sub-command, used to transcode a number of entries in the goamt database.
@@ -76,6 +76,13 @@ func init() {
 		"t",
 		2,
 		"the number of AMD GPUs to use (one transcode per GPU), defaults to 2",
+	)
+
+	transcodeCommand.Flags().StringVar(
+		&transcodeOptions.whisperModel,
+		"whisper-model",
+		"",
+		"path to a whisper.cpp ggml model, when set an English '.en.srt' is written next to each transcoded file",
 	)
 
 	markFlagRequired(transcodeCommand, "database")

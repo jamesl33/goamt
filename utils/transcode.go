@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"runtime"
 
 	"github.com/jamesl33/goamt/value"
 
@@ -76,7 +77,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 
 	log.WithFields(fields).Debugf("Running first pass")
 
-	output, err := command.CombinedOutput()
+	output, err := combinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'ffmpeg': %s", err)
@@ -138,11 +139,20 @@ func secondPass(path string, lns *LoudnormStats) error {
 
 	log.WithFields(fields).Debugf("Running second pass")
 
-	output, err := command.CombinedOutput()
+	output, err := combinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return fmt.Errorf("failed to run 'ffmpeg': %s", err)
 	}
 
 	return nil
+}
+
+// combinedOutput - Run the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
+// started the process exits, which would otherwise kill ffmpeg when the runtime retires an idle thread.
+func combinedOutput(command *exec.Cmd) ([]byte, error) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	return command.CombinedOutput()
 }

@@ -68,7 +68,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 	output, err := combinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
-		return nil, fmt.Errorf("failed to run 'ffmpeg': %s", err)
+		return nil, fmt.Errorf("failed to run 'ffmpeg': %w", err)
 	}
 
 	lns, err := NewLoudnormStats(output)
@@ -126,7 +126,7 @@ func secondPass(path string, lns *LoudnormStats) error {
 	output, err := combinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
-		return fmt.Errorf("failed to run 'ffmpeg': %s", err)
+		return fmt.Errorf("failed to run 'ffmpeg': %w", err)
 	}
 
 	return nil

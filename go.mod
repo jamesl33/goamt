@@ -7,6 +7,8 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.5
 	github.com/pkg/errors v0.9.1
 	github.com/spf13/cobra v1.1.1
+	github.com/spf13/pflag v1.0.5
+	golang.org/x/sync v0.1.0
 	golang.org/x/sys v0.0.0-20190624142023-c5567b49c5d0
 	gopkg.in/yaml.v2 v2.2.8
 )

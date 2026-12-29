@@ -15,7 +15,6 @@
 package cmd
 
 import (
-	"context"
 	"os"
 
 	"github.com/jamesl33/goamt/database"
@@ -35,19 +34,8 @@ func markFlagRequired(command *cobra.Command, flag string) {
 	}
 }
 
-// queueEntry - Queue the provided entry, returns a boolean indicating whether the entry was successfully queued; the
-// calling function should begin gracefully terminating in the event of a queue failure.
-func queueEntry(ctx context.Context, entryStream chan<- value.Entry, errorStream <-chan error,
-	entry value.Entry) (bool, error) {
-	select {
-	case <-ctx.Done():
-		return false, nil
-	case entryStream <- entry:
-		return true, nil
-	case err := <-errorStream:
-		return false, err
-	}
-}
+// transcodeFunc - The function used to transcode entries, used to allow unit testing.
+var transcodeFunc = utils.TranscodeFile
 
 // upsertEntry - Update the hash for the provided entry then upsert it into the SQLite database.
 func upsertEntry(db *database.Database, entry value.Entry) error {
@@ -82,14 +70,4 @@ func transcodeEntry(db *database.Database, entry value.Entry) error {
 
 	entry.Path = utils.ReplaceExtension(entry.Path, value.TargetExtension)
 	return db.CompleteTranscoding(entry)
-}
-
-// cancelTranscoding - Cancel the queued job to transcode an entry.
-func cancelTranscoding(db *database.Database, entry value.Entry) error {
-	err := db.CancelTranscoding(entry)
-	if err != nil {
-		return errors.Wrap(err, "failed to cancel job")
-	}
-
-	return nil
 }

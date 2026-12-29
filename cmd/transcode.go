@@ -18,6 +18,7 @@ import (
 	"runtime"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/flags"
 	"github.com/jamesl33/goamt/utils"
 	"github.com/jamesl33/goamt/utils/sqlite"
 	"github.com/jamesl33/goamt/value"
@@ -25,6 +26,7 @@ import (
 	"github.com/apex/log"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
 )
 
 // transcodeOptions - Encapsulates the options for the transcode sub-command.
@@ -58,7 +60,8 @@ func init() {
 		"path to a media library",
 	)
 
-	transcodeCommand.Flags().IntVarP(
+	flags.PositiveIntVarP(
+		transcodeCommand.Flags(),
 		&transcodeOptions.entries,
 		"entries",
 		"e",
@@ -66,7 +69,8 @@ func init() {
 		"the number of entries to transcode, defaults to the number of vCPUs",
 	)
 
-	transcodeCommand.Flags().IntVarP(
+	flags.PositiveIntVarP(
+		transcodeCommand.Flags(),
 		&transcodeOptions.threads,
 		"threads",
 		"t",
@@ -81,58 +85,36 @@ func init() {
 // transcode - Run the transcode sub-command, this will transcode a number of entries in the SQLite database then update
 // the transcoded timestamp (to avoid re-transcoding).
 func transcode(_ *cobra.Command, _ []string) error {
-	ctx := signalHandler()
+	group, ctx := errgroup.WithContext(signalHandler())
+	group.SetLimit(transcodeOptions.threads)
 
 	db, err := database.Open(transcodeOptions.database)
 	if err != nil {
 		return errors.Wrap(err, "failed to open SQLite database")
 	}
 
-	entries := make([]value.Entry, 0, transcodeOptions.entries)
-
-	for len(entries) != transcodeOptions.entries {
-		entry, err := db.BeginTranscoding()
-		if err != nil {
-			if errors.Is(err, sqlite.ErrQueryReturnedNoRows) {
-				break
-			}
-
-			return errors.Wrap(err, "failed to get transcode entry")
-		}
-
-		if !utils.PathExists(entry.Path) {
-			log.WithFields(entry).Warn("Found an entry that no longer exists, will remove")
-
-			err = db.Remove(entry)
-			if err != nil {
-				return errors.Wrap(err, "failed to remove entry")
-			}
-
-			continue
-		}
-
-		entries = append(entries, entry)
-	}
-
-	var (
-		pool                     = NewTranscodePool(db)
-		entryStream, errorStream = pool.Start(ctx, transcodeOptions.threads)
-	)
-
-	for _, entry := range entries {
-		queued, err := queueEntry(ctx, entryStream, errorStream, entry)
-		if err != nil {
-			return errors.Wrap(err, "failed to queue entry")
-		}
-
-		if !queued {
-			break
-		}
-	}
-
-	err = pool.Stop()
+	entries, err := beginTranscoding(db, transcodeOptions.entries)
 	if err != nil {
-		return errors.Wrap(err, "failed to stop worker pool")
+		return err
+	}
+
+	// Entries which aren't transcoded (interrupted, or another entry failed) have their jobs reverted when the database
+	// is next opened.
+	for _, entry := range entries {
+		entry := entry
+
+		group.Go(func() error {
+			if ctx.Err() != nil {
+				return nil
+			}
+
+			return transcodeEntry(db, entry)
+		})
+	}
+
+	err = group.Wait()
+	if err != nil {
+		return errors.Wrap(err, "failed to transcode entries")
 	}
 
 	err = db.Close()
@@ -141,4 +123,34 @@ func transcode(_ *cobra.Command, _ []string) error {
 	}
 
 	return nil
+}
+
+// beginTranscoding - Begin transcoding up to 'count' entries, removing entries which no longer exist.
+func beginTranscoding(db *database.Database, count int) ([]value.Entry, error) {
+	entries := make([]value.Entry, 0, count)
+
+	for len(entries) != count {
+		entry, err := db.BeginTranscoding()
+		if errors.Is(err, sqlite.ErrQueryReturnedNoRows) {
+			break
+		}
+
+		if err != nil {
+			return nil, errors.Wrap(err, "failed to get transcode entry")
+		}
+
+		if utils.PathExists(entry.Path) {
+			entries = append(entries, entry)
+			continue
+		}
+
+		log.WithFields(entry).Warn("Found an entry that no longer exists, will remove")
+
+		err = db.Remove(entry)
+		if err != nil {
+			return nil, errors.Wrap(err, "failed to remove entry")
+		}
+	}
+
+	return entries, nil
 }

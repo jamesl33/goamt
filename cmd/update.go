@@ -23,10 +23,12 @@ import (
 	"time"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/flags"
 	"github.com/jamesl33/goamt/utils"
 	"github.com/jamesl33/goamt/value"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
 )
 
 // updateOptions - Encapsulates the options for the update sub-command.
@@ -61,7 +63,8 @@ func init() {
 		"path to a media library",
 	)
 
-	updateCommand.Flags().IntVarP(
+	flags.PositiveIntVarP(
+		updateCommand.Flags(),
 		&updateOptions.threads,
 		"threads",
 		"t",
@@ -76,17 +79,13 @@ func init() {
 // update - Run the update sub-command, this will walk the provided path hashing and inserting media files as
 // untranscoded entries in the provided goamt SQLite database.
 func update(_ *cobra.Command, _ []string) error {
-	ctx := signalHandler()
+	group, ctx := errgroup.WithContext(signalHandler())
+	group.SetLimit(updateOptions.threads)
 
 	db, err := database.Open(updateOptions.database)
 	if err != nil {
 		return errors.Wrap(err, "failed to open SQLite database")
 	}
-
-	var (
-		pool                     = NewUpdatePool(db)
-		entryStream, errorStream = pool.Start(ctx, updateOptions.threads)
-	)
 
 	err = filepath.Walk(updateOptions.path, func(path string, _ os.FileInfo, err error) error {
 		if err != nil ||
@@ -95,33 +94,26 @@ func update(_ *cobra.Command, _ []string) error {
 			return err
 		}
 
-		if len(errorStream) != 0 {
-			return <-errorStream
-		}
-
-		queued, err := queueEntry(
-			ctx,
-			entryStream,
-			errorStream,
-			value.Entry{Path: path, Discovered: time.Now().Unix()},
-		)
-		if err != nil {
-			return errors.Wrap(err, "failed to queue entry")
-		}
-
-		if !queued {
+		// Interrupted by the user, or an entry failed
+		if ctx.Err() != nil {
 			return io.EOF
 		}
 
+		entry := value.Entry{Path: path, Discovered: time.Now().Unix()}
+		group.Go(func() error { return upsertEntry(db, entry) })
+
 		return nil
 	})
-	if err != nil && err != io.EOF {
-		return errors.Wrap(err, "unexpected error during file walk")
+	if err == io.EOF {
+		err = nil
 	}
 
-	err = pool.Stop()
+	if err := group.Wait(); err != nil {
+		return errors.Wrap(err, "failed to process entries")
+	}
+
 	if err != nil {
-		return errors.Wrap(err, "failed to stop worker pool")
+		return errors.Wrap(err, "unexpected error during file walk")
 	}
 
 	err = db.Close()

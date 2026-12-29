@@ -23,12 +23,14 @@ import (
 	"time"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/flags"
 	"github.com/jamesl33/goamt/utils"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"golang.org/x/sync/errgroup"
 	"gopkg.in/yaml.v2"
 )
 
@@ -63,7 +65,8 @@ func init() {
 		"output path for the converted database",
 	)
 
-	convertCommand.Flags().IntVarP(
+	flags.PositiveIntVarP(
+		convertCommand.Flags(),
 		&convertOptions.threads,
 		"threads",
 		"t",
@@ -78,7 +81,8 @@ func init() {
 // convert - Run the convert sub-command, this will create a new goamt SQLite database then concurrently hash and insert
 // any media files found in the existing pytranscoder yaml file.
 func convert(_ *cobra.Command, _ []string) error {
-	ctx := signalHandler()
+	group, ctx := errgroup.WithContext(signalHandler())
+	group.SetLimit(convertOptions.threads)
 
 	if !utils.PathExists(convertOptions.source) {
 		return fmt.Errorf("source file '%s' not found", convertOptions.source)
@@ -112,26 +116,14 @@ func convert(_ *cobra.Command, _ []string) error {
 		return errors.Wrap(err, "failed to create sink database")
 	}
 
-	var (
-		pool                     = NewUpdatePool(db)
-		entryStream, errorStream = pool.Start(ctx, convertOptions.threads)
-	)
-
 	// We should insert the untranscoded list first so that any more up-to-date entries in the transcoded list overwrite
 	// those in the untranscoded list.
-	err = queueEntries(ctx, entryStream, errorStream, sort.StringSlice(overlay.Untranscoded), false)
-	if err != nil {
-		return err // Purposefully not wrapped
-	}
+	queueEntries(ctx, group, db, sort.StringSlice(overlay.Untranscoded), false)
+	queueEntries(ctx, group, db, sort.StringSlice(overlay.Transcoded), true)
 
-	err = queueEntries(ctx, entryStream, errorStream, sort.StringSlice(overlay.Transcoded), true)
+	err = group.Wait()
 	if err != nil {
-		return err // Purposefully not wrapped
-	}
-
-	err = pool.Stop()
-	if err != nil {
-		return errors.Wrap(err, "failed to stop worker pool")
+		return errors.Wrap(err, "failed to process entries")
 	}
 
 	err = db.Close()
@@ -142,10 +134,15 @@ func convert(_ *cobra.Command, _ []string) error {
 	return nil
 }
 
-// queueEntries - Convert the provided slice of paths into entries and queue them for processing by the worker pool.
-func queueEntries(ctx context.Context, entryStream chan<- value.Entry, errorStream <-chan error, paths []string,
-	populateTranscoded bool) error {
+// queueEntries - Convert the provided slice of paths into entries and process them using the provided group, stopping
+// early when the context is cancelled.
+func queueEntries(ctx context.Context, group *errgroup.Group, db *database.Database, paths []string,
+	populateTranscoded bool) {
 	for _, path := range paths {
+		if ctx.Err() != nil {
+			return
+		}
+
 		var (
 			discovered = time.Now().Unix()
 			transcoded *int64
@@ -155,20 +152,7 @@ func queueEntries(ctx context.Context, entryStream chan<- value.Entry, errorStre
 			transcoded = utils.Int64P(discovered)
 		}
 
-		queued, err := queueEntry(
-			ctx,
-			entryStream,
-			errorStream,
-			value.Entry{Path: path, Discovered: discovered, Transcoded: transcoded},
-		)
-		if err != nil {
-			return errors.Wrap(err, "failed to queue entry")
-		}
-
-		if !queued {
-			return nil
-		}
+		entry := value.Entry{Path: path, Discovered: discovered, Transcoded: transcoded}
+		group.Go(func() error { return upsertEntry(db, entry) })
 	}
-
-	return nil
 }

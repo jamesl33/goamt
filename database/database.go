@@ -228,7 +228,7 @@ func (d *Database) rollbackIncompleteJob(entry value.Entry) error {
 		return errors.Wrap(err, "failed to remove incomplete transcode file")
 	}
 
-	return d.cancelTranscoding(entry, false)
+	return d.cancelTranscoding(entry)
 }
 
 // addJob - Add a new job to the jobs table indicating the provided entry is going to be transcoded.
@@ -387,18 +387,9 @@ func (d *Database) CompleteTranscoding(entry value.Entry) error {
 	})
 }
 
-// CancelTranscoding - Cancel the job for the provided entry.
-func (d *Database) CancelTranscoding(entry value.Entry) error {
-	return d.cancelTranscoding(entry, true)
-}
-
-// cancelTranscoding - Convenience function to conditionally log, then remove the job for the provided entry.
-func (d *Database) cancelTranscoding(entry value.Entry, shouldLog bool) error {
+// cancelTranscoding - Remove the job for the provided entry.
+func (d *Database) cancelTranscoding(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
-		if shouldLog {
-			log.WithFields(entry).Info("Cancelling job to transcode entry")
-		}
-
 		err := d.removeJob(tx, entry)
 		if err != nil {
 			return errors.Wrapf(err, "failed to remove job %d", entry.ID)

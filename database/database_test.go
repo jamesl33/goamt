@@ -479,6 +479,21 @@ func TestDatabaseUpsertHashUpdatedKeepsJob(t *testing.T) {
 	}
 }
 
+func TestDatabaseForeignKeysEnforced(t *testing.T) {
+	db, err := Create(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("Expected to be able to create test database: %v", err)
+	}
+	defer db.Close()
+
+	err = db.wrapTransaction(func(tx *sql.Tx) error {
+		return db.addJob(tx, value.Entry{ID: 42})
+	})
+	if err == nil {
+		t.Fatalf("Expected adding a job for a missing entry to fail")
+	}
+}
+
 func TestDatabaseRemove(t *testing.T) {
 	var (
 		tempDir = t.TempDir()

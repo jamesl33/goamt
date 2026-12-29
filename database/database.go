@@ -45,19 +45,27 @@ func Create(path string) (*Database, error) {
 		return nil, &ErrAlreadyExists{what: "database", where: path}
 	}
 
-	db, err := sql.Open("sqlite3", path+"?_journal=wal&_mutex=full&_sync=extra&mode=rwc")
+	db, err := sql.Open("sqlite3", path+"?_journal=wal&_mutex=full&_sync=extra&_foreign_keys=on&mode=rwc")
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to open SQLite database")
 	}
 
-	err = sqlite.SetPragma(db, sqlite.PragmaUserVersion, version.DatabaseVersionCurrent)
+	err = createTables(db)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to set 'user_version'")
+		db.Close()
+		return nil, err
 	}
 
-	err = sqlite.SetPragma(db, sqlite.PragmaForiegnKeys, "on")
+	log.WithField("version", version.DatabaseVersionCurrent).Info("Created new database")
+
+	return &Database{db: db}, nil
+}
+
+// createTables - Initialise the version and tables for a new database.
+func createTables(db *sql.DB) error {
+	err := sqlite.SetPragma(db, sqlite.PragmaUserVersion, version.DatabaseVersionCurrent)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to set 'foreign_keys'")
+		return errors.Wrap(err, "failed to set 'user_version'")
 	}
 
 	query := sqlite.Query{
@@ -74,7 +82,7 @@ func Create(path string) (*Database, error) {
 
 	_, err = sqlite.ExecuteQuery(db, query)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to create library table")
+		return errors.Wrap(err, "failed to create library table")
 	}
 
 	query.Query = `
@@ -88,12 +96,10 @@ func Create(path string) (*Database, error) {
 
 	_, err = sqlite.ExecuteQuery(db, query)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to create jobs table")
+		return errors.Wrap(err, "failed to create jobs table")
 	}
 
-	log.WithField("version", version.DatabaseVersionCurrent).Info("Created new database")
-
-	return &Database{db: db}, nil
+	return nil
 }
 
 // Open - Open an existing database returning an error if the provided database is missing or an unsupported version.
@@ -102,13 +108,24 @@ func Open(path string) (*Database, error) {
 		return nil, &ErrNotFound{what: "database", where: path}
 	}
 
-	db, err := sql.Open("sqlite3", path+"?_journal=wal&_mutex=full&_sync=extra&mode=rw")
+	db, err := sql.Open("sqlite3", path+"?_journal=wal&_mutex=full&_sync=extra&_foreign_keys=on&mode=rw")
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to open SQLite database")
 	}
 
+	database, err := initialise(db, path)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return database, nil
+}
+
+// initialise - Check the version of the opened database then recover any incomplete jobs.
+func initialise(db *sql.DB, path string) (*Database, error) {
 	var userVersion uint32
-	err = sqlite.GetPragma(db, sqlite.PragmaUserVersion, &userVersion)
+	err := sqlite.GetPragma(db, sqlite.PragmaUserVersion, &userVersion)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get 'user_version'")
 	}
@@ -117,11 +134,6 @@ func Open(path string) (*Database, error) {
 
 	if !version.DatabaseVersion(userVersion).Supported() {
 		return nil, &ErrUnknownVersion{what: "database", where: path}
-	}
-
-	err = sqlite.SetPragma(db, sqlite.PragmaForiegnKeys, "on")
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to set 'foreign_keys'")
 	}
 
 	database := &Database{db: db}

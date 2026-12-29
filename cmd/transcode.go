@@ -22,8 +22,10 @@ import (
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/flags"
-	"github.com/jamesl33/goamt/internal/ollama"
+	"github.com/jamesl33/goamt/internal/gemini"
+	"github.com/jamesl33/goamt/internal/jev"
 	"github.com/jamesl33/goamt/internal/sqlite"
+	"github.com/jamesl33/goamt/internal/subtitles"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
@@ -34,7 +36,7 @@ import (
 
 // transcodeOptions encapsulates the options for the transcode sub-command.
 var transcodeOptions = struct {
-	database, path, whisperModel, ollamaModel string
+	database, path, whisperModel, geminiModel string
 	entries, threads                          int
 }{}
 
@@ -89,10 +91,10 @@ func init() {
 	)
 
 	transcodeCommand.Flags().StringVar(
-		&transcodeOptions.ollamaModel,
-		"ollama-model",
-		defaultOllamaModel(),
-		"Ollama model used to drop adverts/rip credits from embedded subtitles, the instance is located via OLLAMA_HOST",
+		&transcodeOptions.geminiModel,
+		"gemini-model",
+		defaultGeminiModel(),
+		"Gemini model used to drop adverts/rip credits from embedded subtitles, the API key is read from GEMINI_API_KEY",
 	)
 
 	markFlagRequired(transcodeCommand, "database")
@@ -111,11 +113,11 @@ func defaultWhisperModel() string {
 	return filepath.Join(home, ".local", "share", "whisper", name)
 }
 
-// defaultOllamaModel returns the default Ollama model, which can be overridden using 'GOAMT_OLLAMA_MODEL'.
-func defaultOllamaModel() string {
-	model := os.Getenv("GOAMT_OLLAMA_MODEL")
+// defaultGeminiModel returns the default Gemini model, which can be overridden using 'GOAMT_GEMINI_MODEL'.
+func defaultGeminiModel() string {
+	model := os.Getenv("GOAMT_GEMINI_MODEL")
 	if model == "" {
-		return "gemma4:12b"
+		return "gemini-2.5-flash"
 	}
 
 	return model
@@ -133,10 +135,18 @@ func transcode(_ *cobra.Command, _ []string) error {
 		gpus <- gpu
 	}
 
-	judge, err := ollama.New(transcodeOptions.ollamaModel)
+	gem, err := gemini.New(ctx, transcodeOptions.geminiModel)
 	if err != nil {
-		return errors.Wrap(err, "failed to create ollama client")
+		return errors.Wrap(err, "failed to create gemini client")
 	}
+
+	key := os.Getenv("TYPESAFE_API_KEY")
+	if key == "" {
+		return errors.New("'TYPESAFE_API_KEY' must be set")
+	}
+
+	// Jev confirms what Gemini flags
+	judge := subtitles.Confirmed{Judge: gem, Confirmer: jev.New(key)}
 
 	db, err := database.Open(transcodeOptions.database)
 	if err != nil {

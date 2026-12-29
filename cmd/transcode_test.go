@@ -32,6 +32,9 @@ import (
 )
 
 func TestTranscodeDatabaseNotFound(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "test")
+	t.Setenv("TYPESAFE_API_KEY", "test")
+
 	tempDir := t.TempDir()
 
 	transcodeOptions.database = filepath.Join(tempDir, "goamt.db")
@@ -46,6 +49,9 @@ func TestTranscodeDatabaseNotFound(t *testing.T) {
 }
 
 func TestTranscode(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "test")
+	t.Setenv("TYPESAFE_API_KEY", "test")
+
 	tempDir := t.TempDir()
 
 	transcodeOptions.database = filepath.Join(tempDir, "goamt.db")
@@ -124,6 +130,9 @@ func TestTranscode(t *testing.T) {
 }
 
 func TestTranscodeNoneToTranscode(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "test")
+	t.Setenv("TYPESAFE_API_KEY", "test")
+
 	tempDir := t.TempDir()
 
 	transcodeOptions.database = filepath.Join(tempDir, "goamt.db")

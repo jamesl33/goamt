@@ -24,13 +24,58 @@ import (
 	"github.com/asticode/go-astisub"
 )
 
-// filterBatch is the number of cues sent to the judge at once, keeping each prompt well inside a small model's context.
-const filterBatch = 100
+// filterBatch is the number of cues sent to the judge at once; large enough that a whole file is one request, giving
+// the judge full context (a feature film is ~2000 cues).
+const filterBatch = 10000
 
 // Judge decides which cues don't belong to the media (adverts, rip/sync credits and so on).
 type Judge interface {
 	// Junk returns the indexes (into cues) of the cues which don't belong to the media.
 	Junk(ctx context.Context, cues []string) ([]int, error)
+}
+
+// Confirmer double checks a single cue a judge flagged, using the cues around it.
+type Confirmer interface {
+	// Junk returns whether the cue at the index of cues doesn't belong to the media.
+	Junk(ctx context.Context, cues []string, index int) (bool, error)
+}
+
+// Confirmed is a Judge whose flags must also be confirmed, catching the judge's false positives.
+type Confirmed struct {
+	Judge     Judge
+	Confirmer Confirmer
+}
+
+var _ Judge = Confirmed{}
+
+// Junk returns the indexes the judge flagged which the confirmer agrees are junk.
+func (c Confirmed) Junk(ctx context.Context, cues []string) ([]int, error) {
+	flagged, err := c.Judge.Junk(ctx, cues)
+	if err != nil {
+		return nil, err
+	}
+
+	var junk []int
+
+	for _, index := range flagged {
+		if index < 0 || index >= len(cues) {
+			continue
+		}
+
+		confirmed, err := c.Confirmer.Junk(ctx, cues, index)
+		if err != nil {
+			return nil, err
+		}
+
+		if !confirmed {
+			log.WithFields(log.Fields{"cue": cues[index]}).Debug("Ignoring flag, not confirmed")
+			continue
+		}
+
+		junk = append(junk, index)
+	}
+
+	return junk, nil
 }
 
 // dropJunk removes the cues the judge flags, modifying the subtitles in place; out of range indexes are ignored.

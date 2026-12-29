@@ -90,6 +90,9 @@ func TestTranscode(t *testing.T) {
 
 	transcoded := make([]string, 0)
 
+	origSubtitles, origTranscode := subtitlesFunc, transcodeFunc
+	t.Cleanup(func() { subtitlesFunc, transcodeFunc = origSubtitles, origTranscode })
+
 	subtitlesFunc = func(context.Context, string, string, int, string, subtitles.Judge) error { return nil }
 
 	transcodeFunc = func(path string, _ int) error {

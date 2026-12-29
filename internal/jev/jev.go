@@ -36,7 +36,7 @@ const (
 )
 
 // instructions describe the categories to Jev.
-const instructions = `Subtitle cue "cue" comes from a TV episode or film, "before" and "after" are the cues around it. Which category is the cue? Dialogue, songs, narration, lines in invented languages, on-screen text from the story and sound descriptions such as "(dramatic music)" are story.`
+const instructions = `Subtitle cue "cue" comes from a TV episode or film, "before" and "after" are the cues around it. Which category is the cue? Dialogue, songs, narration, lines in invented languages, on-screen text from the story and sound descriptions such as "(dramatic music)" are story. Filler a speech model invents over silence or music, such as "Thank you for watching" or "We'll be right back", or a cue of only music note symbols without lyrics, is a hallucination.`
 
 // Jev is a client for confirming flagged cues with the TypeSafe API.
 type Jev struct {
@@ -75,6 +75,7 @@ func (j *Jev) Junk(ctx context.Context, cues []string, index int) (bool, error) 
 			{Name: story, Desc: "spoken dialogue, songs, narration, on-screen text or sound descriptions belonging to the story"},
 			{Name: "credit", Desc: "release, rip, sync or subtitle author credit, release group name, subtitle site name or URL"},
 			{Name: "advert", Desc: "advert, donation request or request to rate the subtitles"},
+			{Name: "hallucination", Desc: "filler invented by speech recognition over silence or music, such as \"Thank you for watching\", \"We'll be right back\" or bare music note symbols without lyrics"},
 			{Name: "title_card", Desc: "show or film name, season/episode number, episode title or original air date added by the release"},
 		},
 	}

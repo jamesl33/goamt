@@ -29,7 +29,8 @@ const prompt = `You clean the subtitle cues of a TV episode or film. Each input 
 Return the indexes of every cue that is NOT part of the story:
 1. Release/rip credits: encoded, ripped, synced or subtitled by someone, release group names (PSA, YIFY, ...), subtitle site names, URLs, adverts, donation or "rate this subtitle" requests.
 2. Title cards added by the release: the show or film name, season/episode numbers (e.g. "1x06", "S01E06"), the episode title, the original air date, music note symbols around a title.
-Most files contain few such cues, usually at the very start or end, so a short or empty list is the normal answer. Keep everything else: dialogue, songs, narration, on-screen text belonging to the story, lines in invented languages (Dothraki, Valyrian), and sound descriptions such as "(dramatic music)".
+3. Speech recognition hallucinations: filler a speech model invents over silence or music, such as "Thank you for watching", "Thanks for watching", "We'll be right back", "Please subscribe", or a cue made only of music note symbols (e.g. "♪♪♪") with no lyrics, especially when it repeats back to back or spans an exact round length (10 or 30 seconds).
+Most files contain few such cues, usually at the very start or end, so a short or empty list is the normal answer. Keep everything else: dialogue, songs, narration, on-screen text belonging to the story, lines in invented languages (Dothraki, Valyrian), and sound descriptions such as "(dramatic music)" (but not bare music note symbols without words).
 Examples of cues to return:
 [00:01:45.553] ReEncoded By Dr.XJ | PSA www.PSArips.com
 [00:01:41.529] ♪ Game of Thrones 1x06 ♪ A Golden Crow Original Air Date on May 22, 2011

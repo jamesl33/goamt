@@ -107,3 +107,24 @@ func TestConfirmedJunk(t *testing.T) {
 		t.Fatalf("Expected 2 confirmer calls but got %d", confirmer.calls)
 	}
 }
+
+type recordingJudge struct{ cues []string }
+
+func (r *recordingJudge) Junk(_ context.Context, cues []string) ([]int, error) {
+	r.cues = cues
+	return nil, nil
+}
+
+func TestDropJunkCueFormat(t *testing.T) {
+	judge := &recordingJudge{}
+
+	err := dropJunk(context.Background(), judge, subs(item(30, 60, "We'll be right back.")))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []string{"[00:00:30.000 +30.000s] We'll be right back."}
+	if len(judge.cues) != 1 || judge.cues[0] != expected[0] {
+		t.Fatalf("Expected %v but got %v", expected, judge.cues)
+	}
+}

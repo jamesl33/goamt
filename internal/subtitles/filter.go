@@ -96,7 +96,9 @@ func dropJunk(ctx context.Context, judge Judge, subtitles *astisub.Subtitles) er
 
 		cues := make([]string, len(batch))
 		for i, item := range batch {
-			cues[i] = fmt.Sprintf("[%s] %s", timestamp(item.StartAt), strings.Join(strings.Fields(item.String()), " "))
+			duration := (item.EndAt - item.StartAt).Seconds()
+			cues[i] = fmt.Sprintf("[%s +%.3fs] %s", timestamp(item.StartAt), duration,
+				strings.Join(strings.Fields(item.String()), " "))
 		}
 
 		started := time.Now()

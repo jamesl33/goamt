@@ -25,20 +25,20 @@ import (
 )
 
 // prompt instructs the model what counts as junk. Dropping real dialogue is worse than keeping an advert.
-const prompt = `You clean the subtitle cues of a TV episode or film. Each input line is "index [HH:MM:SS.mmm] text".
+const prompt = `You clean the subtitle cues of a TV episode or film. Each input line is "index [HH:MM:SS.mmm +duration] text", the start time and how long the cue is shown.
 Return the indexes of every cue that is NOT part of the story:
 1. Release/rip credits: encoded, ripped, synced or subtitled by someone, release group names (PSA, YIFY, ...), subtitle site names, URLs, adverts, donation or "rate this subtitle" requests.
 2. Title cards added by the release: the show or film name, season/episode numbers (e.g. "1x06", "S01E06"), the episode title, the original air date, music note symbols around a title.
-3. Speech recognition hallucinations: filler a speech model invents over silence or music, such as "Thank you for watching", "Thanks for watching", "We'll be right back", "Please subscribe", or a cue made only of music note symbols (e.g. "♪♪♪") with no lyrics, especially when it repeats back to back or spans an exact round length (10 or 30 seconds).
+3. Speech recognition hallucinations: filler a speech model invents over silence or music, such as "Thank you for watching", "Thanks for watching", "We'll be right back", "Please subscribe", or a cue made only of music note symbols (e.g. "♪♪♪") with no lyrics, especially when it repeats back to back or is shown for a very long or exactly round duration (10 or 30 seconds, e.g. +29.970s) for so few words.
 Most files contain few such cues, usually at the very start or end, so a short or empty list is the normal answer. Keep everything else: dialogue, songs, narration, on-screen text belonging to the story, lines in invented languages (Dothraki, Valyrian), and sound descriptions such as "(dramatic music)" (but not bare music note symbols without words).
 Examples of cues to return:
-[00:01:45.553] ReEncoded By Dr.XJ | PSA www.PSArips.com
-[00:01:41.529] ♪ Game of Thrones 1x06 ♪ A Golden Crow Original Air Date on May 22, 2011
+[00:01:45.553 +4.000s] ReEncoded By Dr.XJ | PSA www.PSArips.com
+[00:01:41.529 +3.500s] ♪ Game of Thrones 1x06 ♪ A Golden Crow Original Air Date on May 22, 2011
 Examples of cues to keep:
-[00:00:30.000] (upbeat music)
-[00:02:25.659] Your pardon, Your Grace.
-[00:16:56.031] <i>Khalakka Dothrae!</i>
-[00:07:12.348] (distant horn blows)
+[00:00:30.000 +2.100s] (upbeat music)
+[00:02:25.659 +1.800s] Your pardon, Your Grace.
+[00:16:56.031 +2.500s] <i>Khalakka Dothrae!</i>
+[00:07:12.348 +3.000s] (distant horn blows)
 When genuinely unsure, keep the cue.`
 
 // Gemini is a client for judging cues against the Gemini API.

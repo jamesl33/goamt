@@ -36,7 +36,7 @@ const (
 )
 
 // instructions describe the categories to Jev.
-const instructions = `Subtitle cue "cue" comes from a TV episode or film, "before" and "after" are the cues around it. Which category is the cue? Dialogue, songs, narration, lines in invented languages, on-screen text from the story and sound descriptions such as "(dramatic music)" are story. Filler a speech model invents over silence or music, such as "Thank you for watching" or "We'll be right back", or a cue of only music note symbols without lyrics, is a hallucination.`
+const instructions = `Subtitle cue "cue" comes from a TV episode or film, "before" and "after" are the cues around it, each as "[start +duration] text". Which category is the cue? Dialogue, songs, narration, lines in invented languages, on-screen text from the story and sound descriptions such as "(dramatic music)" are story. Filler a speech model invents over silence or music, such as "Thank you for watching" or "We'll be right back", or a cue of only music note symbols without lyrics, is a hallucination.`
 
 // Jev is a client for confirming flagged cues with the TypeSafe API.
 type Jev struct {

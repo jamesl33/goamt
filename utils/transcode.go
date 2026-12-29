@@ -15,8 +15,6 @@
 package utils
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"os/exec"
 	"runtime"
@@ -25,16 +23,6 @@ import (
 
 	"github.com/apex/log"
 )
-
-// LoudnormStats - Represents the raw stats from the first pass with the loudnorm filter which will be used in the
-// second pass.
-type LoudnormStats struct {
-	MeasuredI         string `json:"input_i"`
-	MeasuredTP        string `json:"input_tp"`
-	MeasuredLRA       string `json:"input_lra"`
-	MeasuredThreshold string `json:"input_thresh"`
-	TargetOffset      string `json:"target_offset"`
-}
 
 // TranscodeFile - Use ffmpeg to transcode the file at the provided path, note that the resulting file will have the
 // '.transcoding.mp4' extension.
@@ -83,13 +71,9 @@ func firstPass(path string) (*LoudnormStats, error) {
 		return nil, fmt.Errorf("failed to run 'ffmpeg': %s", err)
 	}
 
-	split := bytes.Split(output, []byte("\n"))
-	stats := split[len(split)-13:]
-
-	var lns *LoudnormStats
-	err = json.Unmarshal(bytes.Join(stats, []byte("\n")), &lns)
+	lns, err := NewLoudnormStats(output)
 	if err != nil {
-		return nil, fmt.Errorf("failed to unmarshal loudnorm stats: %w", err)
+		return nil, err
 	}
 
 	fields = log.Fields{

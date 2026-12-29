@@ -15,7 +15,9 @@
 package subtitles
 
 import (
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/asticode/go-astisub"
 )
@@ -23,21 +25,50 @@ import (
 // minCueDuration is the shortest a cue may be on screen; shorter cues are extended, up to the start of the next cue.
 const minCueDuration = 1500 * time.Millisecond
 
-// merge unions by time: every embedded cue is kept, generated cues are only added where no embedded cue overlaps.
-// Cues shorter than 'minCueDuration' are then extended. The embedded subtitles are modified in place and returned.
-func merge(embedded, generated *astisub.Subtitles) *astisub.Subtitles {
+// merge keeps every base cue, and every extra cue which says something the cues it overlaps don't. Those are moved to
+// start where the overlapped base cues end, and run for at least 'minCueDuration' (up to the next base cue), so that
+// both show. Cues shorter than 'minCueDuration' are then extended. The base subtitles are modified in place and
+// returned.
+func merge(base, extra *astisub.Subtitles) *astisub.Subtitles {
 	unique := astisub.NewSubtitles()
 
-	for _, item := range generated.Items {
-		if !overlapsAny(item, embedded.Items) {
+	var cursor time.Duration
+
+	for _, item := range extra.Items {
+		overlapped := overlapping(item, base.Items)
+		if len(overlapped) == 0 {
 			unique.Items = append(unique.Items, item)
+			continue
 		}
+
+		if covered(item, overlapped) {
+			continue
+		}
+
+		start := max(overlapped[len(overlapped)-1].EndAt, cursor)
+		end := max(item.EndAt, start+minCueDuration)
+
+		for _, other := range base.Items {
+			if other.StartAt >= start && other.StartAt < end {
+				end = other.StartAt
+			}
+		}
+
+		if end <= start {
+			continue
+		}
+
+		item.StartAt, item.EndAt = start, end
+		cursor = end
+
+		unique.Items = append(unique.Items, item)
 	}
 
-	embedded.Merge(unique)
-	extendShort(embedded.Items)
+	base.Merge(unique)
+	base.Order()
+	extendShort(base.Items)
 
-	return embedded
+	return base
 }
 
 // extendShort extends cues shorter than 'minCueDuration' without running into the next cue; the items must be ordered.
@@ -58,13 +89,50 @@ func extendShort(items []*astisub.Item) {
 	}
 }
 
-// overlapsAny reports whether the item overlaps any of the others in time, items which only touch don't overlap.
-func overlapsAny(item *astisub.Item, others []*astisub.Item) bool {
+// overlapping returns the others which overlap the item in time, items which only touch don't overlap.
+func overlapping(item *astisub.Item, others []*astisub.Item) []*astisub.Item {
+	var overlapped []*astisub.Item
+
 	for _, other := range others {
 		if item.StartAt < other.EndAt && other.StartAt < item.EndAt {
-			return true
+			overlapped = append(overlapped, other)
 		}
 	}
 
-	return false
+	return overlapped
+}
+
+// covered reports whether every word of the item is in one of the others.
+func covered(item *astisub.Item, others []*astisub.Item) bool {
+	have := make(map[string]struct{})
+
+	for _, other := range others {
+		for _, w := range words(other) {
+			have[w] = struct{}{}
+		}
+	}
+
+	for _, w := range words(item) {
+		_, ok := have[w]
+		if !ok {
+			return false
+		}
+	}
+
+	return true
+}
+
+// words returns the item's lowercase words without punctuation.
+func words(item *astisub.Item) []string {
+	var text []string
+
+	for _, line := range item.Lines {
+		for _, lineItem := range line.Items {
+			text = append(text, lineItem.Text)
+		}
+	}
+
+	return strings.FieldsFunc(strings.ToLower(strings.Join(text, " ")), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
 }

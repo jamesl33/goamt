@@ -17,11 +17,8 @@ package subtitles
 import (
 	"fmt"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
-	"time"
 
 	"github.com/jamesl33/goamt/internal/process"
 
@@ -29,43 +26,13 @@ import (
 	"github.com/asticode/go-astisub"
 )
 
-// translateAudio translates the audio to English, one overlapping chunk at a time so that each chunk has its
-// language detected independently.
-func translateAudio(path, dir, model string, gpu int) (*astisub.Subtitles, error) {
-	duration, err := mediaDuration(path)
-	if err != nil {
-		return nil, err
-	}
-
-	subtitles := astisub.NewSubtitles()
-
-	all := chunks(duration)
-
-	for i, chunk := range all {
-		started := time.Now()
-
-		translated, err := translateChunk(path, filepath.Join(dir, strconv.Itoa(i)), model, gpu, chunk)
-		if err != nil {
-			return nil, err
-		}
-
-		subtitles.Merge(chunk.owned(translated))
-
-		log.WithFields(log.Fields{"chunk": i + 1, "of": len(all), "took": time.Since(started).Round(time.Millisecond)}).
-			Info("Translated audio chunk")
-	}
-
-	return subtitles, nil
-}
-
-// translateChunk extracts the chunk's audio then runs whisper on it, 'base' is the path prefix for the temporary files.
-func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtitles, error) {
+// translateAudio translates the audio to English with a single whisper run over the whole file, 'base' is the path
+// prefix for the temporary files.
+func translateAudio(path, base, model string, gpu int) (*astisub.Subtitles, error) {
 	wav := base + ".wav"
 
 	command := exec.Command(
 		"ffmpeg", "-y", "-v", "error",
-		"-ss", seconds(c.start),
-		"-t", seconds(c.length),
 		"-i", path,
 		"-vn", "-ar", "16000", "-ac", "1",
 		wav,
@@ -85,6 +52,8 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 		"-l", "auto",
 		"-tr",
 		"-osrt",
+		// Whisper's default segments span several sentences, short cues keep the timing close to the words
+		"-ml", "42", "-sow",
 		"-of", base,
 	)
 
@@ -106,29 +75,4 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 	}
 
 	return readSRT(base + ".srt")
-}
-
-// mediaDuration gets the duration of the media file.
-func mediaDuration(path string) (time.Duration, error) {
-	command := exec.Command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path)
-
-	process.SetAttributes(command)
-
-	output, err := process.CombinedOutput(command)
-	if err != nil {
-		log.Errorf("%s", output)
-		return 0, fmt.Errorf("failed to run 'ffprobe': %w", err)
-	}
-
-	value, err := strconv.ParseFloat(strings.TrimSpace(string(output)), 64)
-	if err != nil {
-		return 0, fmt.Errorf("failed to parse duration: %w", err)
-	}
-
-	return time.Duration(value * float64(time.Second)), nil
-}
-
-// seconds formats the duration as fractional seconds for ffmpeg.
-func seconds(d time.Duration) string {
-	return strconv.FormatFloat(d.Seconds(), 'f', 3, 64)
 }

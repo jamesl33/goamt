@@ -38,3 +38,21 @@ func TestIsEnglishText(t *testing.T) {
 		}
 	}
 }
+
+func TestDedupe(t *testing.T) {
+	s := subs(
+		item(0, 2, "He's turning tail."),
+		item(0, 3, "FARRIER: He's turning tail."),
+		item(3, 5, "Job? This is a pleasure yacht."),
+		item(3, 5, "(CHUCKLING) Job? This is a pleasure yacht."),
+		item(5, 7, "Different line entirely."),
+		item(5, 7, "Something else said at once."),
+		item(7, 9, "He's turning tail."),
+	)
+
+	dedupe(s)
+
+	if len(s.Items) != 5 {
+		t.Fatalf("Expected 5 unique cues but got %d", len(s.Items))
+	}
+}

@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"unicode"
 
 	"github.com/jamesl33/goamt/internal/process"
 	"github.com/jamesl33/goamt/internal/slices"
@@ -74,7 +76,73 @@ func extractEmbedded(path, dir string) (*astisub.Subtitles, error) {
 		subtitles.Merge(extracted)
 	}
 
+	dedupe(subtitles)
+
 	return subtitles, nil
+}
+
+// minSimilarity is the word overlap at which two cues which share screen time are the same line; the margin below
+// 1 allows for the small wording differences between streams, and a miss only keeps a duplicate.
+const minSimilarity = 0.8
+
+// dedupe removes cues which overlap in time with an earlier cue and say the same thing. Multiple English streams repeat
+// cues with slightly different timings and extras (e.g. sound descriptions or speaker names). The first one is kept.
+func dedupe(subtitles *astisub.Subtitles) {
+	unique := subtitles.Items[:0]
+
+	for _, item := range subtitles.Items {
+		if !duplicatesAny(item, unique) {
+			unique = append(unique, item)
+		}
+	}
+
+	subtitles.Items = unique
+}
+
+// duplicatesAny reports whether the item overlaps in time with, and is similar to, any of the others.
+func duplicatesAny(item *astisub.Item, others []*astisub.Item) bool {
+	words := wordSet(item.String())
+
+	for i := len(others) - 1; i >= 0; i-- {
+		other := others[i]
+		if item.StartAt < other.EndAt && other.StartAt < item.EndAt && similarity(words, wordSet(other.String())) >= minSimilarity {
+			return true
+		}
+	}
+
+	return false
+}
+
+// wordSet returns the set of lower case words in the text.
+func wordSet(text string) map[string]bool {
+	set := make(map[string]bool)
+
+	for _, word := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		set[word] = true
+	}
+
+	return set
+}
+
+// similarity is the overlap coefficient of the word sets: the shared words as a fraction of the smaller set, so a cue
+// is a duplicate of one which only adds a speaker name or sound description. Empty sets are never similar.
+func similarity(a, b map[string]bool) float64 {
+	smaller := min(len(a), len(b))
+	if smaller == 0 {
+		return 0
+	}
+
+	var shared int
+
+	for word := range a {
+		if b[word] {
+			shared++
+		}
+	}
+
+	return float64(shared) / float64(smaller)
 }
 
 // subtitleStreams lists the subtitle streams in the media file.

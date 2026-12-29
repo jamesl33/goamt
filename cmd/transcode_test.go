@@ -25,6 +25,7 @@ import (
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/pointer"
+	"github.com/jamesl33/goamt/internal/subtitles"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/pkg/errors"
@@ -81,6 +82,8 @@ func TestTranscode(t *testing.T) {
 	createDatabaseAndPopulate(t, transcodeOptions.database, initial)
 
 	transcoded := make([]string, 0)
+
+	subtitlesFunc = func(string, string, int, string, subtitles.Judge) error { return nil }
 
 	transcodeFunc = func(path string, _ int) error {
 		transcoded = append(transcoded, path)

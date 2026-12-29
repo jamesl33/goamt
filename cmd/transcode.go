@@ -16,11 +16,13 @@ package cmd
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
 
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/flags"
+	"github.com/jamesl33/goamt/internal/ollama"
 	"github.com/jamesl33/goamt/internal/sqlite"
 	"github.com/jamesl33/goamt/value"
 
@@ -82,20 +84,41 @@ func init() {
 	transcodeCommand.Flags().StringVar(
 		&transcodeOptions.whisperModel,
 		"whisper-model",
-		"",
-		"path to a whisper.cpp ggml model, when set an English '.en.srt' is written next to each transcoded file",
+		defaultWhisperModel(),
+		"path to a whisper.cpp ggml model used to write an English '.en.srt' next to each transcoded file",
 	)
 
 	transcodeCommand.Flags().StringVar(
 		&transcodeOptions.ollamaModel,
 		"ollama-model",
-		os.Getenv("GOAMT_OLLAMA_MODEL"),
-		"Ollama model used to drop adverts/rip credits from embedded subtitles, only used with --whisper-model; "+
-			"the instance is located via OLLAMA_HOST",
+		defaultOllamaModel(),
+		"Ollama model used to drop adverts/rip credits from embedded subtitles, the instance is located via OLLAMA_HOST",
 	)
 
 	markFlagRequired(transcodeCommand, "database")
 	markFlagRequired(transcodeCommand, "path")
+}
+
+// defaultWhisperModel returns the default whisper.cpp model path, 'ggml-large-v3.bin' in the user's whisper data directory.
+func defaultWhisperModel() string {
+	const name = "ggml-large-v3.bin"
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return name
+	}
+
+	return filepath.Join(home, ".local", "share", "whisper", name)
+}
+
+// defaultOllamaModel returns the default Ollama model, which can be overridden using 'GOAMT_OLLAMA_MODEL'.
+func defaultOllamaModel() string {
+	model := os.Getenv("GOAMT_OLLAMA_MODEL")
+	if model == "" {
+		return "gemma4:12b"
+	}
+
+	return model
 }
 
 // transcode runs the transcode sub-command, this will transcode a number of entries in the SQLite database then update
@@ -108,6 +131,11 @@ func transcode(_ *cobra.Command, _ []string) error {
 	gpus := make(chan int, transcodeOptions.threads)
 	for gpu := 0; gpu < transcodeOptions.threads; gpu++ {
 		gpus <- gpu
+	}
+
+	judge, err := ollama.New(transcodeOptions.ollamaModel)
+	if err != nil {
+		return errors.Wrap(err, "failed to create ollama client")
 	}
 
 	db, err := database.Open(transcodeOptions.database)
@@ -133,7 +161,7 @@ func transcode(_ *cobra.Command, _ []string) error {
 			gpu := <-gpus
 			defer func() { gpus <- gpu }()
 
-			return transcodeEntry(db, entry, gpu)
+			return transcodeEntry(db, entry, gpu, judge)
 		})
 	}
 

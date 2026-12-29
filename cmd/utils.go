@@ -20,7 +20,6 @@ import (
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/ffmpeg"
 	"github.com/jamesl33/goamt/internal/file"
-	"github.com/jamesl33/goamt/internal/ollama"
 	"github.com/jamesl33/goamt/internal/subtitles"
 	"github.com/jamesl33/goamt/value"
 
@@ -56,7 +55,7 @@ func upsertEntry(db *database.Database, entry value.Entry) error {
 
 // transcodeEntry transcodes the provided entry on the GPU matching the worker index, note that this entry should
 // already exist in the provided database.
-func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
+func transcodeEntry(db *database.Database, entry value.Entry, gpu int, judge subtitles.Judge) error {
 	log.WithFields(entry).Info("Beginning job to transcode entry")
 
 	err := transcodeFunc(entry.Path, gpu)
@@ -65,23 +64,10 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 	}
 
 	// Run on the transcoded file (timestamps may change during transcoding), before the source is removed
-	if transcodeOptions.whisperModel != "" {
-		// Assigned via a local, as a nil *Ollama stored in the interface would not be nil.
-		var judge subtitles.Judge
-		if transcodeOptions.ollamaModel != "" {
-			client, err := ollama.New(transcodeOptions.ollamaModel)
-			if err != nil {
-				return errors.Wrap(err, "failed to create ollama client")
-			}
-
-			judge = client
-		}
-
-		err = subtitlesFunc(entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
-			transcodeOptions.whisperModel, judge)
-		if err != nil {
-			return errors.Wrap(err, "failed to generate subtitles")
-		}
+	err = subtitlesFunc(entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
+		transcodeOptions.whisperModel, judge)
+	if err != nil {
+		return errors.Wrap(err, "failed to generate subtitles")
 	}
 
 	err = os.Remove(entry.Path)

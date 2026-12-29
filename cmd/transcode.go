@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"os"
 	"runtime"
 
 	"github.com/jamesl33/goamt/database"
@@ -31,8 +32,8 @@ import (
 
 // transcodeOptions encapsulates the options for the transcode sub-command.
 var transcodeOptions = struct {
-	database, path, whisperModel string
-	entries, threads             int
+	database, path, whisperModel, ollamaModel string
+	entries, threads                          int
 }{}
 
 // transcodeCommand is the transcode sub-command, used to transcode a number of entries in the goamt database.
@@ -83,6 +84,14 @@ func init() {
 		"whisper-model",
 		"",
 		"path to a whisper.cpp ggml model, when set an English '.en.srt' is written next to each transcoded file",
+	)
+
+	transcodeCommand.Flags().StringVar(
+		&transcodeOptions.ollamaModel,
+		"ollama-model",
+		os.Getenv("GOAMT_OLLAMA_MODEL"),
+		"Ollama model used to drop adverts/rip credits from embedded subtitles, only used with --whisper-model; "+
+			"the instance is located via OLLAMA_HOST",
 	)
 
 	markFlagRequired(transcodeCommand, "database")

@@ -86,7 +86,7 @@ Transcoding can be performed using the transcode command. Transcoding uses AMD h
 entries using 2 threads, one per GPU (thread n uses /dev/dri/renderD(128+n)); these options can be configured with the
 --entries/--threads flags. Only one transcode runs per GPU at a time, since concurrent jobs on one GPU share compute.
 
-Subtitles are stripped by the transcode. With `--whisper-model <ggml model>` goamt also writes an English `<name>.en.srt` next to each file: embedded English subtitles are merged with a whisper.cpp translation of the audio (language detected per 1 minute chunk), where embedded cues win any overlap. This requires `whisper-cli` (a Vulkan build, run on the same GPU index as the transcode) and `ffprobe` on the `PATH`.
+Subtitles are stripped by the transcode. With `--whisper-model <ggml model>` goamt also writes an English `<name>.en.srt` next to each file: embedded English subtitles are merged with a whisper.cpp translation of the audio (language detected per 1 minute chunk), where embedded cues win any overlap. With `--ollama-model <model>` (also `GOAMT_OLLAMA_MODEL`; the instance is located via `OLLAMA_HOST`) the embedded cues are first passed through that model to drop adverts and rip/sync credits. This requires `whisper-cli` (a Vulkan build, run on the same GPU index as the transcode) and `ffprobe` on the `PATH`.
 
 ```sh
 $ goamt transcode --database goamt.db --path .

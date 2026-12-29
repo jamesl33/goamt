@@ -20,6 +20,7 @@ import (
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/ffmpeg"
 	"github.com/jamesl33/goamt/internal/file"
+	"github.com/jamesl33/goamt/internal/ollama"
 	"github.com/jamesl33/goamt/internal/subtitles"
 	"github.com/jamesl33/goamt/value"
 
@@ -65,8 +66,19 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 
 	// Run on the transcoded file (timestamps may change during transcoding), before the source is removed
 	if transcodeOptions.whisperModel != "" {
+		// Assigned via a local, as a nil *Ollama stored in the interface would not be nil.
+		var judge subtitles.Judge
+		if transcodeOptions.ollamaModel != "" {
+			client, err := ollama.New(transcodeOptions.ollamaModel)
+			if err != nil {
+				return errors.Wrap(err, "failed to create ollama client")
+			}
+
+			judge = client
+		}
+
 		err = subtitlesFunc(entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
-			transcodeOptions.whisperModel)
+			transcodeOptions.whisperModel, judge)
 		if err != nil {
 			return errors.Wrap(err, "failed to generate subtitles")
 		}

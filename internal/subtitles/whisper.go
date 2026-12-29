@@ -38,13 +38,20 @@ func translateAudio(path, dir, model string, gpu int) (*astisub.Subtitles, error
 
 	subtitles := astisub.NewSubtitles()
 
-	for i, chunk := range chunks(duration) {
+	all := chunks(duration)
+
+	for i, chunk := range all {
+		started := time.Now()
+
 		translated, err := translateChunk(path, filepath.Join(dir, strconv.Itoa(i)), model, gpu, chunk)
 		if err != nil {
 			return nil, err
 		}
 
 		subtitles.Merge(chunk.owned(translated))
+
+		log.WithFields(log.Fields{"chunk": i + 1, "of": len(all), "took": time.Since(started).Round(time.Millisecond)}).
+			Info("Translated audio chunk")
 	}
 
 	return subtitles, nil

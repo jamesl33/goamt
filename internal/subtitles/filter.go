@@ -57,10 +57,14 @@ func (c Confirmed) Junk(ctx context.Context, cues []string) ([]int, error) {
 
 	var junk []int
 
+	seen := make(map[int]bool, len(flagged))
+
 	for _, index := range flagged {
-		if index < 0 || index >= len(cues) {
+		if index < 0 || index >= len(cues) || seen[index] {
 			continue
 		}
+
+		seen[index] = true
 
 		confirmed, err := c.Confirmer.Junk(ctx, cues, index)
 		if err != nil {

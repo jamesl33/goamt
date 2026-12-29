@@ -77,3 +77,33 @@ func TestDropJunkError(t *testing.T) {
 		t.Fatal("Expected an error")
 	}
 }
+
+type fakeJudgeIndexes []int
+
+func (f fakeJudgeIndexes) Junk(context.Context, []string) ([]int, error) { return f, nil }
+
+type fakeConfirmer struct{ calls int }
+
+func (f *fakeConfirmer) Junk(_ context.Context, cues []string, index int) (bool, error) {
+	f.calls++
+	return index != 0, nil
+}
+
+func TestConfirmedJunk(t *testing.T) {
+	confirmer := &fakeConfirmer{}
+	confirmed := Confirmed{Judge: fakeJudgeIndexes{0, 1, 1, 7, -1}, Confirmer: confirmer}
+
+	junk, err := confirmed.Junk(context.Background(), []string{"a", "b", "c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(junk) != 1 || junk[0] != 1 {
+		t.Fatalf("Expected [1] but got %v", junk)
+	}
+
+	// Index 0 and 1 only, duplicates and out of range skipped
+	if confirmer.calls != 2 {
+		t.Fatalf("Expected 2 confirmer calls but got %d", confirmer.calls)
+	}
+}

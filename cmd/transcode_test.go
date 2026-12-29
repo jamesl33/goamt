@@ -81,7 +81,7 @@ func TestTranscode(t *testing.T) {
 
 	transcoded := make([]string, 0)
 
-	transcodeFunc = func(path string) error {
+	transcodeFunc = func(path string, _ int) error {
 		transcoded = append(transcoded, path)
 
 		data, err := ioutil.ReadFile(path)
@@ -158,7 +158,7 @@ func TestTranscodeNoneToTranscode(t *testing.T) {
 
 	transcoded := make([]string, 0)
 
-	transcodeFunc = func(path string) error {
+	transcodeFunc = func(path string, _ int) error {
 		transcoded = append(transcoded, path)
 		return nil
 	}

@@ -24,15 +24,16 @@ import (
 	"github.com/apex/log"
 )
 
-// TranscodeFile - Use ffmpeg to transcode the file at the provided path, note that the resulting file will have the
+// TranscodeFile - Use ffmpeg to transcode the file at the provided path on the given AMD GPU (VAAPI decode/encode via
+// /dev/dri/renderD<128+gpu>), note that the resulting file will have the
 // '.transcoding.mp4' extension.
-func TranscodeFile(path string) error {
+func TranscodeFile(path string, gpu int) error {
 	lns, err := firstPass(path)
 	if err != nil {
 		return fmt.Errorf("failed to run first pass: %w", err)
 	}
 
-	err = secondPass(path, lns)
+	err = secondPass(path, lns, gpu)
 	if err != nil {
 		return fmt.Errorf("failed to run second pass: %w", err)
 	}
@@ -87,10 +88,13 @@ func firstPass(path string) (*LoudnormStats, error) {
 }
 
 // secondPass - Run the second pass transcoding the input file using the loudnorm stats from the first pass.
-func secondPass(path string, lns *LoudnormStats) error {
+func secondPass(path string, lns *LoudnormStats, gpu int) error {
 	command := exec.Command(
 		"ffmpeg",
 		"-y",
+		"-hwaccel", "vaapi",
+		"-hwaccel_device", fmt.Sprintf("/dev/dri/renderD%d", 128+gpu),
+		"-hwaccel_output_format", "vaapi",
 		"-i",
 		path,
 		"-map_chapters", "-1",
@@ -99,10 +103,10 @@ func secondPass(path string, lns *LoudnormStats) error {
 		"-metadata:s:v", "language=eng",
 		"-sn",
 		"-profile:v", "high",
-		"-level:v", "4.0",
-		"-pix_fmt", "yuv420p",
+		"-level:v", "40",
 		"-acodec", "aac",
-		"-vcodec", "h264",
+		"-vcodec", "h264_vaapi",
+		"-qp", "23",
 		"-af",
 		fmt.Sprintf(
 			"loudnorm=linear=true:measured_i=%s:measured_tp=%s:measured_lra=%s:measured_thresh=%s:offset=%s",

@@ -74,8 +74,8 @@ func init() {
 		&transcodeOptions.threads,
 		"threads",
 		"t",
-		runtime.NumCPU(),
-		"the number of threads to use, defaults to the number of vCPUs",
+		2,
+		"the number of AMD GPUs to use (one transcode per GPU), defaults to 2",
 	)
 
 	markFlagRequired(transcodeCommand, "database")
@@ -87,6 +87,12 @@ func init() {
 func transcode(_ *cobra.Command, _ []string) error {
 	group, ctx := errgroup.WithContext(signalHandler())
 	group.SetLimit(transcodeOptions.threads)
+
+	// Each running job holds one GPU index, so no GPU runs more than one transcode at a time.
+	gpus := make(chan int, transcodeOptions.threads)
+	for gpu := 0; gpu < transcodeOptions.threads; gpu++ {
+		gpus <- gpu
+	}
 
 	db, err := database.Open(transcodeOptions.database)
 	if err != nil {
@@ -108,7 +114,10 @@ func transcode(_ *cobra.Command, _ []string) error {
 				return nil
 			}
 
-			return transcodeEntry(db, entry)
+			gpu := <-gpus
+			defer func() { gpus <- gpu }()
+
+			return transcodeEntry(db, entry, gpu)
 		})
 	}
 

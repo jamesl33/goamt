@@ -81,8 +81,10 @@ Generally updates should be performed after changing a media library for example
 Transcoding entries from the database
 -------------------------------------
 
-Transcoding can be performed using the transcode command. By default goamt will transcode n vCPU
-entries using n vCPU threads, these options can be configured with the --entries/--threads flags.
+Transcoding can be performed using the transcode command. Transcoding uses AMD hardware acceleration
+(VAAPI) and requires an ffmpeg build with VAAPI support. By default goamt will transcode n vCPU
+entries using 2 threads, one per GPU (thread n uses /dev/dri/renderD(128+n)); these options can be configured with the
+--entries/--threads flags. Only one transcode runs per GPU at a time, since concurrent jobs on one GPU share compute.
 
 ```sh
 $ goamt transcode --database goamt.db --path .

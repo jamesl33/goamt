@@ -48,11 +48,12 @@ func upsertEntry(db *database.Database, entry value.Entry) error {
 	return db.Upsert(entry)
 }
 
-// transcodeEntry - Transcode the provided entry, note that this entry should already exist in the provided database.
-func transcodeEntry(db *database.Database, entry value.Entry) error {
+// transcodeEntry - Transcode the provided entry on the GPU matching the worker index, note that this entry should
+// already exist in the provided database.
+func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 	log.WithFields(entry).Info("Beginning job to transcode entry")
 
-	err := transcodeFunc(entry.Path)
+	err := transcodeFunc(entry.Path, gpu)
 	if err != nil {
 		return errors.Wrap(err, "failed to transcode file")
 	}

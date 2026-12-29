@@ -447,6 +447,38 @@ func TestDatabaseUpsertHashUpdated(t *testing.T) {
 	assertContains(t, path, expected, make([]int, 0))
 }
 
+func TestDatabaseUpsertHashUpdatedKeepsJob(t *testing.T) {
+	db, err := Create(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("Expected to be able to create test database: %v", err)
+	}
+	defer db.Close()
+
+	err = db.Upsert(value.Entry{Path: "test.mp4", Discovered: 8, Hash: 32})
+	if err != nil {
+		t.Fatalf("Expected to be able to upsert entry: %v", err)
+	}
+
+	entry, err := db.BeginTranscoding()
+	if err != nil {
+		t.Fatalf("Expected to be able to begin transcoding: %v", err)
+	}
+
+	err = db.Upsert(value.Entry{Path: "test.mp4", Discovered: 8, Hash: 64})
+	if err != nil {
+		t.Fatalf("Expected to be able to upsert changed entry: %v", err)
+	}
+
+	var jobs int
+
+	query := sqlite.Query{Query: "select count(*) from jobs where library_id = ?;", Arguments: []interface{}{entry.ID}}
+
+	err = sqlite.QueryRow(db.db, query, &jobs)
+	if err != nil || jobs != 1 {
+		t.Fatalf("Expected the job to be kept, got %d jobs (%v)", jobs, err)
+	}
+}
+
 func TestDatabaseRemove(t *testing.T) {
 	var (
 		tempDir = t.TempDir()

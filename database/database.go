@@ -249,13 +249,25 @@ func (d *Database) Upsert(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
 		log.WithFields(entry).Info("Adding entry")
 
+		// A changed file keeps its row (and any job); 'insert or replace' would delete it and break the job's foreign key
 		query := sqlite.Query{
-			Query: `insert or replace into library (path, discovered, transcoded, hash) values (?, ?, ?, ?)
+			Query: `update library set discovered = ?, transcoded = ?, hash = ?
+				where path = ? and hash is not ?;`,
+			Arguments: []interface{}{entry.Discovered, entry.Transcoded, entry.Hash, entry.Path, entry.Hash},
+		}
+
+		_, err := sqlite.ExecuteQuery(tx, query)
+		if err != nil {
+			return errors.Wrap(err, "failed to update changed entry")
+		}
+
+		query = sqlite.Query{
+			Query: `insert into library (path, discovered, transcoded, hash) values (?, ?, ?, ?)
 				on conflict(hash) do update set path=excluded.path where path != excluded.path;`,
 			Arguments: []interface{}{entry.Path, entry.Discovered, entry.Transcoded, entry.Hash},
 		}
 
-		_, err := sqlite.ExecuteQuery(tx, query)
+		_, err = sqlite.ExecuteQuery(tx, query)
 		if err != nil {
 			return errors.Wrap(err, "failed to execute query")
 		}

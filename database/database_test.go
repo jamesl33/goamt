@@ -693,3 +693,24 @@ func TestDatabaseCompleteTranscoding(t *testing.T) {
 
 	assertContains(t, path, expected, make([]int, 0))
 }
+
+func TestDatabaseUpsertHashUpdatedConflict(t *testing.T) {
+	var (
+		tempDir = t.TempDir()
+		path    = filepath.Join(tempDir, "test.db")
+	)
+
+	initial := []value.Entry{
+		{Path: "a.mp4", Discovered: 8, Transcoded: pointer.Int64(0), Hash: 32},
+		{Path: "b.mp4", Discovered: 8, Transcoded: pointer.Int64(0), Hash: 64},
+	}
+
+	createAndPopulate(t, path, initial, nil)
+
+	// 'b.mp4' was replaced with a copy of 'a.mp4'
+	openAndUpdate(t, path, []value.Entry{{Path: "b.mp4", Discovered: 8, Hash: 32}})
+
+	expected := []value.Entry{{Path: "b.mp4", Discovered: 8, Hash: 32}}
+
+	assertContains(t, path, expected, make([]int, 0))
+}

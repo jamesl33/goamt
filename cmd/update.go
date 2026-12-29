@@ -24,7 +24,7 @@ import (
 
 	"github.com/jamesl33/goamt/database"
 	"github.com/jamesl33/goamt/internal/flags"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/slices"
 	"github.com/jamesl33/goamt/value"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
@@ -90,7 +90,7 @@ func update(_ *cobra.Command, _ []string) error {
 	err = filepath.Walk(updateOptions.path, func(path string, _ os.FileInfo, err error) error {
 		if err != nil ||
 			strings.HasSuffix(path, value.TranscodingExtension) ||
-			!utils.ContainsString(value.SupportedExtensions, filepath.Ext(path)) {
+			!slices.ContainsString(value.SupportedExtensions, filepath.Ext(path)) {
 			return err
 		}
 

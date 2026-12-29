@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
@@ -55,5 +55,5 @@ func Generate(path, transcoded string, gpu int, model string) error {
 
 	log.WithFields(fields).Debugf("Merged subtitles")
 
-	return writeSRT(utils.ReplaceExtension(path, value.SubtitleExtension), merged)
+	return writeSRT(file.ReplaceExtension(path, value.SubtitleExtension), merged)
 }

@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/jamesl33/goamt/database"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/file"
 
 	"github.com/pkg/errors"
 )
@@ -51,7 +51,7 @@ func TestCreate(t *testing.T) {
 		t.Fatalf("Expected to be able to create database: %v", err)
 	}
 
-	if !utils.PathExists(createOptions.database) {
+	if !file.Exists(createOptions.database) {
 		t.Fatalf("Expected database file to have been created")
 	}
 }

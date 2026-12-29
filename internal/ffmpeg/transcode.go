@@ -12,22 +12,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package ffmpeg
 
 import (
 	"fmt"
 	"os/exec"
-	"runtime"
 
+	"github.com/jamesl33/goamt/internal/file"
+	"github.com/jamesl33/goamt/internal/process"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
 )
 
-// TranscodeFile uses ffmpeg to transcode the file at the provided path on the given AMD GPU (VAAPI decode/encode via
+// Transcode uses ffmpeg to transcode the file at the provided path on the given AMD GPU (VAAPI decode/encode via
 // /dev/dri/renderD<128+gpu>), note that the resulting file will have the
 // '.transcoding.mp4' extension.
-func TranscodeFile(path string, gpu int) error {
+func Transcode(path string, gpu int) error {
 	lns, err := firstPass(path)
 	if err != nil {
 		return fmt.Errorf("failed to run first pass: %w", err)
@@ -57,7 +58,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 		"-",
 	)
 
-	SetProcessAttributes(command)
+	process.SetAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,
@@ -66,7 +67,7 @@ func firstPass(path string) (*LoudnormStats, error) {
 
 	log.WithFields(fields).Debugf("Running first pass")
 
-	output, err := CombinedOutput(command)
+	output, err := process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'ffmpeg': %w", err)
@@ -116,10 +117,10 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 			lns.MeasuredThreshold,
 			lns.TargetOffset,
 		),
-		ReplaceExtension(path, value.TranscodingExtension),
+		file.ReplaceExtension(path, value.TranscodingExtension),
 	)
 
-	SetProcessAttributes(command)
+	process.SetAttributes(command)
 
 	fields := log.Fields{
 		"path":    path,
@@ -128,20 +129,11 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 
 	log.WithFields(fields).Debugf("Running second pass")
 
-	output, err := CombinedOutput(command)
+	output, err := process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return fmt.Errorf("failed to run 'ffmpeg': %w", err)
 	}
 
 	return nil
-}
-
-// CombinedOutput runs the command, pinning the goroutine to its OS thread; 'Pdeathsig' fires when the thread which
-// started the process exits, which would otherwise kill ffmpeg when the runtime retires an idle thread.
-func CombinedOutput(command *exec.Cmd) ([]byte, error) {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-
-	return command.CombinedOutput()
 }

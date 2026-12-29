@@ -23,7 +23,8 @@ import (
 	"testing"
 
 	"github.com/jamesl33/goamt/database"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/file"
+	"github.com/jamesl33/goamt/internal/pointer"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/pkg/errors"
@@ -53,7 +54,7 @@ func TestTranscode(t *testing.T) {
 		{
 			Path:       "transcoded1.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 		{
 			Path:       "untranscoded1.mp4",
@@ -91,7 +92,7 @@ func TestTranscode(t *testing.T) {
 
 		// Update the copied data so that we don't end up with a hash collision
 		data = append(data, []byte("transcoded")...)
-		return ioutil.WriteFile(utils.ReplaceExtension(path, value.TranscodingExtension), data, 0o755)
+		return ioutil.WriteFile(file.ReplaceExtension(path, value.TranscodingExtension), data, 0o755)
 	}
 
 	err := transcode(nil, nil)
@@ -107,12 +108,12 @@ func TestTranscode(t *testing.T) {
 		{
 			Path:       filepath.Join(tempDir, "transcoded1.mp4"),
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 		{
 			Path:       filepath.Join(tempDir, "untranscoded1.mp4"),
 			Discovered: 16,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 	}
 
@@ -129,12 +130,12 @@ func TestTranscodeNoneToTranscode(t *testing.T) {
 		{
 			Path:       "transcoded1.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 		{
 			Path:       "transcoded2.mp4",
 			Discovered: 16,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 	}
 

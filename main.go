@@ -20,7 +20,7 @@ import (
 	"strconv"
 
 	"github.com/jamesl33/goamt/cmd"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/logging"
 
 	"github.com/apex/log"
 	"github.com/pkg/errors"
@@ -28,7 +28,7 @@ import (
 
 // main sets up logging, then executes goamt.
 func main() {
-	log.SetHandler(utils.NewLoggingHandler())
+	log.SetHandler(logging.NewHandler())
 
 	level, err := log.ParseLevel(os.Getenv("GOAMT_LOG_LEVEL"))
 	if err != nil {

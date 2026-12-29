@@ -22,8 +22,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jamesl33/goamt/utils"
-	"github.com/jamesl33/goamt/utils/sqlite"
+	"github.com/jamesl33/goamt/internal/file"
+	"github.com/jamesl33/goamt/internal/pointer"
+	"github.com/jamesl33/goamt/internal/sqlite"
 	"github.com/jamesl33/goamt/value"
 	"github.com/jamesl33/goamt/version"
 
@@ -41,7 +42,7 @@ type Database struct {
 
 // Create creates a new database, returning an error if an existing database already exists.
 func Create(path string) (*Database, error) {
-	if utils.PathExists(path) {
+	if file.Exists(path) {
 		return nil, &ErrAlreadyExists{what: "database", where: path}
 	}
 
@@ -104,7 +105,7 @@ func createTables(db *sql.DB) error {
 
 // Open opens an existing database returning an error if the provided database is missing or an unsupported version.
 func Open(path string) (*Database, error) {
-	if !utils.PathExists(path) {
+	if !file.Exists(path) {
 		return nil, &ErrNotFound{what: "database", where: path}
 	}
 
@@ -181,11 +182,11 @@ func (d *Database) recoverIncompleteJobs() error {
 // jobTranscoded returns a boolean indicating whether the transcode for the provided entry finished (so that the job
 // should be completed rather than rolled back); the source is replaced by the target before the database is updated.
 func jobTranscoded(entry value.Entry) bool {
-	target := utils.ReplaceExtension(entry.Path, value.TargetExtension)
+	target := file.ReplaceExtension(entry.Path, value.TargetExtension)
 
-	if !utils.PathExists(entry.Path) {
-		return utils.PathExists(utils.ReplaceExtension(entry.Path, value.TranscodingExtension)) ||
-			utils.PathExists(target)
+	if !file.Exists(entry.Path) {
+		return file.Exists(file.ReplaceExtension(entry.Path, value.TranscodingExtension)) ||
+			file.Exists(target)
 	}
 
 	// The source and target share a path, so a changed hash means that the target has already been renamed over it
@@ -193,7 +194,7 @@ func jobTranscoded(entry value.Entry) bool {
 		return false
 	}
 
-	hash, err := utils.HashFile(entry.Path)
+	hash, err := file.Hash(entry.Path)
 	return err == nil && hash != entry.Hash
 }
 
@@ -202,14 +203,14 @@ func (d *Database) completeIncompleteJob(entry value.Entry) error {
 	log.WithFields(entry).Info("Completing incomplete job")
 
 	err := os.Rename(
-		utils.ReplaceExtension(entry.Path, value.TranscodingExtension),
-		utils.ReplaceExtension(entry.Path, value.TargetExtension),
+		file.ReplaceExtension(entry.Path, value.TranscodingExtension),
+		file.ReplaceExtension(entry.Path, value.TargetExtension),
 	)
 	if err != nil && !os.IsNotExist(err) {
 		return errors.Wrap(err, "failed to rename incomplete transcode file")
 	}
 
-	entry.Path = utils.ReplaceExtension(entry.Path, value.TargetExtension)
+	entry.Path = file.ReplaceExtension(entry.Path, value.TargetExtension)
 
 	err = d.CompleteTranscoding(entry)
 	if err != nil {
@@ -360,7 +361,7 @@ func (d *Database) BeginTranscoding() (value.Entry, error) {
 
 // CompleteTranscoding rehashes and marks the provided entry as having been transcoded.
 func (d *Database) CompleteTranscoding(entry value.Entry) error {
-	hash, err := utils.HashFile(entry.Path)
+	hash, err := file.Hash(entry.Path)
 	if err != nil {
 		return errors.Wrap(err, "failed to hash file")
 	}
@@ -368,7 +369,7 @@ func (d *Database) CompleteTranscoding(entry value.Entry) error {
 	return d.wrapTransaction(func(tx *sql.Tx) error {
 		query := sqlite.Query{
 			Query:     "update library set path = ?, transcoded = ?, hash = ? where id = ?;",
-			Arguments: []interface{}{entry.Path, utils.Int64P(time.Now().Unix()), hash, entry.ID},
+			Arguments: []interface{}{entry.Path, pointer.Int64(time.Now().Unix()), hash, entry.ID},
 		}
 
 		_, err = sqlite.ExecuteQuery(tx, query)

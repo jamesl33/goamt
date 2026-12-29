@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package logging
 
 import (
 	"encoding/json"
@@ -35,21 +35,21 @@ var levels = map[int]string{
 	int(log.FatalLevel): "FATA",
 }
 
-// LoggingHandler is a handler which implements the apex logging handler interface.
-type LoggingHandler struct {
+// Handler is a handler which implements the apex logging handler interface.
+type Handler struct {
 	mu     sync.Mutex
 	writer io.Writer
 }
 
-// NewLoggingHandler creates a new LoggingHandler which will log to stdout.
-func NewLoggingHandler() *LoggingHandler {
-	return &LoggingHandler{
+// NewHandler creates a new Handler which will log to stdout.
+func NewHandler() *Handler {
+	return &Handler{
 		writer: os.Stdout,
 	}
 }
 
 // HandleLog implements the handler interface for the apex logging module.
-func (h *LoggingHandler) HandleLog(e *log.Entry) error {
+func (h *Handler) HandleLog(e *log.Entry) error {
 	fields, err := json.Marshal(e.Fields)
 	if err != nil {
 		return errors.Wrap(err, "failed to marshal fields")

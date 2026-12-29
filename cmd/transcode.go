@@ -18,9 +18,9 @@ import (
 	"runtime"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/flags"
-	"github.com/jamesl33/goamt/utils"
-	"github.com/jamesl33/goamt/utils/sqlite"
+	"github.com/jamesl33/goamt/internal/sqlite"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
@@ -155,7 +155,7 @@ func beginTranscoding(db *database.Database, count int) ([]value.Entry, error) {
 			return nil, errors.Wrap(err, "failed to get transcode entry")
 		}
 
-		if utils.PathExists(entry.Path) {
+		if file.Exists(entry.Path) {
 			entries = append(entries, entry)
 			continue
 		}

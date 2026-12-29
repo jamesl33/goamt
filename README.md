@@ -226,8 +226,7 @@ $ go test ./... -count=1 -cover
 ?   	github.com/jamesl33/goamt	[no test files]
 ok  	github.com/jamesl33/goamt/cmd	0.015s	coverage: 75.4% of statements
 ok  	github.com/jamesl33/goamt/database	0.034s	coverage: 80.4% of statements
-ok  	github.com/jamesl33/goamt/utils	0.003s	coverage: 50.0% of statements
-ok  	github.com/jamesl33/goamt/utils/sqlite	0.007s	coverage: 83.9% of statements
+ok  	github.com/jamesl33/goamt/internal/sqlite	0.007s	coverage: 83.9% of statements
 ?   	github.com/jamesl33/goamt/value	[no test files]
 ok  	github.com/jamesl33/goamt/version	0.002s	coverage: 100.0% of statements
 ```

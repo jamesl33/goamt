@@ -25,8 +25,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/jamesl33/goamt/utils"
-	"github.com/jamesl33/goamt/utils/sqlite"
+	"github.com/jamesl33/goamt/internal/file"
+	"github.com/jamesl33/goamt/internal/pointer"
+	"github.com/jamesl33/goamt/internal/slices"
+	"github.com/jamesl33/goamt/internal/sqlite"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/pkg/errors"
@@ -246,7 +248,7 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			initialFiles:   []string{"test.transcoding.mp4"},
 			initialJobs:    []int{1},
 			expectedEntries: []value.Entry{
-				{Path: "test.mp4", Discovered: 42, Transcoded: utils.Int64P(0), Hash: hash([]byte("0"))},
+				{Path: "test.mp4", Discovered: 42, Transcoded: pointer.Int64(0), Hash: hash([]byte("0"))},
 			},
 			expectedFiles: []string{"test.mp4"},
 			expectedJobs:  make([]int, 0),
@@ -257,7 +259,7 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			initialFiles:   []string{"test.mp4"},
 			initialJobs:    []int{1},
 			expectedEntries: []value.Entry{
-				{Path: "test.mp4", Discovered: 42, Transcoded: utils.Int64P(0), Hash: hash([]byte("0"))},
+				{Path: "test.mp4", Discovered: 42, Transcoded: pointer.Int64(0), Hash: hash([]byte("0"))},
 			},
 			expectedFiles: []string{"test.mp4"},
 			expectedJobs:  make([]int, 0),
@@ -268,7 +270,7 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			initialFiles:   []string{"test.transcoding.mp4"},
 			initialJobs:    []int{1},
 			expectedEntries: []value.Entry{
-				{Path: "test.mp4", Discovered: 42, Transcoded: utils.Int64P(0), Hash: hash([]byte("0"))},
+				{Path: "test.mp4", Discovered: 42, Transcoded: pointer.Int64(0), Hash: hash([]byte("0"))},
 			},
 			expectedFiles: []string{"test.mp4"},
 			expectedJobs:  make([]int, 0),
@@ -279,7 +281,7 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			initialFiles:   []string{"test.mp4"},
 			initialJobs:    []int{1},
 			expectedEntries: []value.Entry{
-				{Path: "test.mp4", Discovered: 42, Transcoded: utils.Int64P(0), Hash: hash([]byte("0"))},
+				{Path: "test.mp4", Discovered: 42, Transcoded: pointer.Int64(0), Hash: hash([]byte("0"))},
 			},
 			expectedFiles: []string{"test.mp4"},
 			expectedJobs:  make([]int, 0),
@@ -326,13 +328,13 @@ func TestOpenRecoverIncompleteJobs(t *testing.T) {
 			assertContains(t, path, test.expectedEntries, test.expectedJobs)
 
 			for _, path := range test.expectedFiles {
-				if !utils.PathExists(filepath.Join(tempDir, path)) {
+				if !file.Exists(filepath.Join(tempDir, path)) {
 					t.Fatalf("Expected file '%s' to exist", path)
 				}
 			}
 
 			for _, path := range test.initialFiles {
-				if !utils.ContainsString(test.expectedFiles, path) && utils.PathExists(filepath.Join(tempDir, path)) {
+				if !slices.ContainsString(test.expectedFiles, path) && file.Exists(filepath.Join(tempDir, path)) {
 					t.Fatalf("Expected file '%s' to not exist", path)
 				}
 			}
@@ -352,7 +354,7 @@ func TestDatabaseUpsert(t *testing.T) {
 		{
 			Path:       "test.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -371,7 +373,7 @@ func TestDatabaseUpsertIgnoreEntry(t *testing.T) {
 		{
 			Path:       "test.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -400,7 +402,7 @@ func TestDatabaseUpsertRenameEntry(t *testing.T) {
 		{
 			Path:       "test.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -421,7 +423,7 @@ func TestDatabaseUpsertRenameEntry(t *testing.T) {
 		{
 			Path:       "renamed.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -439,7 +441,7 @@ func TestDatabaseUpsertHashUpdated(t *testing.T) {
 		{
 			Path:       "test.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -524,7 +526,7 @@ func TestDatabaseRemove(t *testing.T) {
 		{
 			Path:       "test.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       32,
 		},
 	}
@@ -669,7 +671,7 @@ func TestDatabaseCompleteTranscoding(t *testing.T) {
 	err = db.CompleteTranscoding(value.Entry{
 		ID:         1,
 		Path:       filepath.Join(tempDir, "test.mp4"),
-		Transcoded: utils.Int64P(0),
+		Transcoded: pointer.Int64(0),
 	})
 	if err != nil {
 		t.Fatalf("Expected to be able to mark transcoding complete: %v", err)
@@ -684,7 +686,7 @@ func TestDatabaseCompleteTranscoding(t *testing.T) {
 		{
 			Path:       filepath.Join(tempDir, "test.mp4"),
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 			Hash:       crc32.Checksum([]byte("Hello, World!"), crc32.MakeTable(crc32.IEEE)),
 		},
 	}

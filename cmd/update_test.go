@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/jamesl33/goamt/database"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/pointer"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/pkg/errors"
@@ -52,7 +52,7 @@ func TestUpdate(t *testing.T) {
 		{
 			Path:       "transcoded1.mp4",
 			Discovered: 8,
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 		{
 			Path:       "untranscoded1.mp4",

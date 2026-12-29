@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package file
 
 import (
 	"os"
@@ -20,8 +20,8 @@ import (
 	"strings"
 )
 
-// PathExists returns a boolean indicating whether the provided path exists.
-func PathExists(path string) bool {
+// Exists returns a boolean indicating whether the provided path exists.
+func Exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }

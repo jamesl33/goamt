@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/process"
 
 	"github.com/apex/log"
 	"github.com/asticode/go-astisub"
@@ -63,9 +63,9 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 		wav,
 	)
 
-	utils.SetProcessAttributes(command)
+	process.SetAttributes(command)
 
-	output, err := utils.CombinedOutput(command)
+	output, err := process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'ffmpeg': %w", err)
@@ -82,11 +82,11 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 		wav,
 	)
 
-	utils.SetProcessAttributes(command)
+	process.SetAttributes(command)
 
 	log.WithFields(log.Fields{"path": path, "command": command.String()}).Debugf("Running whisper")
 
-	output, err = utils.CombinedOutput(command)
+	output, err = process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'whisper-cli': %w", err)
@@ -99,9 +99,9 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 func mediaDuration(path string) (time.Duration, error) {
 	command := exec.Command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path)
 
-	utils.SetProcessAttributes(command)
+	process.SetAttributes(command)
 
-	output, err := utils.CombinedOutput(command)
+	output, err := process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return 0, fmt.Errorf("failed to run 'ffprobe': %w", err)

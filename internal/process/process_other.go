@@ -12,20 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+//go:build !linux
+// +build !linux
 
-import (
-	"os/exec"
-	"syscall"
+package process
 
-	"golang.org/x/sys/unix"
-)
+import "os/exec"
 
-// SetProcessAttributes ensures the process is terminated if goamt dies, and that it's isolated from terminal signals
-// so that an interrupt lets in-flight work complete.
-func SetProcessAttributes(command *exec.Cmd) {
-	command.SysProcAttr = &unix.SysProcAttr{
-		Pdeathsig: syscall.SIGINT,
-		Setpgid:   true,
-	}
-}
+// SetAttributes does nothing; only Linux is supported, this exists to allow building/testing on other platforms.
+func SetAttributes(_ *exec.Cmd) {}

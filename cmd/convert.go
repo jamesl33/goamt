@@ -23,8 +23,9 @@ import (
 	"time"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/flags"
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/pointer"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
@@ -84,11 +85,11 @@ func convert(_ *cobra.Command, _ []string) error {
 	group, ctx := errgroup.WithContext(signalHandler())
 	group.SetLimit(convertOptions.threads)
 
-	if !utils.PathExists(convertOptions.source) {
+	if !file.Exists(convertOptions.source) {
 		return fmt.Errorf("source file '%s' not found", convertOptions.source)
 	}
 
-	if utils.PathExists(convertOptions.sink) {
+	if file.Exists(convertOptions.sink) {
 		return fmt.Errorf("sink file '%s' already exists", convertOptions.sink)
 	}
 
@@ -149,7 +150,7 @@ func queueEntries(ctx context.Context, group *errgroup.Group, db *database.Datab
 		)
 
 		if populateTranscoded {
-			transcoded = utils.Int64P(discovered)
+			transcoded = pointer.Int64(discovered)
 		}
 
 		entry := value.Entry{Path: path, Discovered: discovered, Transcoded: transcoded}

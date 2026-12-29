@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package file
 
 import (
 	"hash/crc32"
@@ -34,8 +34,8 @@ const (
 // table is the IEEE CRC32 table, use a global variable to avoid atomic operations in 'MakeTable' function.
 var table = crc32.MakeTable(crc32.IEEE)
 
-// HashFile opens then hashes the file at the provided path.
-func HashFile(path string) (uint32, error) {
+// Hash opens then hashes the file at the provided path.
+func Hash(path string) (uint32, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return 0, errors.Wrap(err, "failed to open hash file")

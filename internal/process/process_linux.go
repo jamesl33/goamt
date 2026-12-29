@@ -12,15 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package process
 
 import (
-	"testing"
+	"os/exec"
+	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
-func TestInt64P(t *testing.T) {
-	n := Int64P(42)
-	if *n != 42 {
-		t.Fatalf("Expected 42 but got %d", *n)
+// SetAttributes ensures the process is terminated if goamt dies, and that it's isolated from terminal signals
+// so that an interrupt lets in-flight work complete.
+func SetAttributes(command *exec.Cmd) {
+	command.SysProcAttr = &unix.SysProcAttr{
+		Pdeathsig: syscall.SIGINT,
+		Setpgid:   true,
 	}
 }

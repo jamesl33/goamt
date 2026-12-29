@@ -12,15 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package pointer
 
-// ContainsString returns a boolean indicating whether the provided slice contains the given element.
-func ContainsString(s []string, i string) bool {
-	for _, e := range s {
-		if e == i {
-			return true
-		}
-	}
-
-	return false
+// Int64 returns a pointer to the provided integer.
+func Int64(n int64) *int64 {
+	return &n
 }

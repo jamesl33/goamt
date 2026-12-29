@@ -21,7 +21,7 @@ import (
 	"testing"
 
 	"github.com/jamesl33/goamt/database"
-	"github.com/jamesl33/goamt/utils/sqlite"
+	"github.com/jamesl33/goamt/internal/sqlite"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/pkg/errors"

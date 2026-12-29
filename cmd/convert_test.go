@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/pointer"
 	"github.com/jamesl33/goamt/value"
 
 	"gopkg.in/yaml.v2"
@@ -114,7 +114,7 @@ func TestConvert(t *testing.T) {
 	expected := []value.Entry{
 		{
 			Path:       filepath.Join(tempDir, "transcoded1.mp4"),
-			Transcoded: utils.Int64P(0),
+			Transcoded: pointer.Int64(0),
 		},
 		{
 			Path: filepath.Join(tempDir, "untranscoded1.avi"),

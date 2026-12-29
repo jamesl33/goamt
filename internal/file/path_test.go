@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package utils
+package file
 
 import (
 	"os"
@@ -28,7 +28,7 @@ func TestPathExists(t *testing.T) {
 		path    = filepath.Join(tempDir, "test.file")
 	)
 
-	if PathExists(path) {
+	if Exists(path) {
 		t.Fatalf("Expected false but got true")
 	}
 
@@ -42,12 +42,12 @@ func TestPathExists(t *testing.T) {
 		t.Fatalf("Expected to be able to close test file: %v", err)
 	}
 
-	if !PathExists(path) {
+	if !Exists(path) {
 		t.Fatalf("Expected true but got false")
 	}
 }
 
-func TestPathReplaceExtension(t *testing.T) {
+func TestReplaceExtension(t *testing.T) {
 	type test struct {
 		path      string
 		extension string

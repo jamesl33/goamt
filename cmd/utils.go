@@ -18,8 +18,9 @@ import (
 	"os"
 
 	"github.com/jamesl33/goamt/database"
+	"github.com/jamesl33/goamt/internal/ffmpeg"
+	"github.com/jamesl33/goamt/internal/file"
 	"github.com/jamesl33/goamt/internal/subtitles"
-	"github.com/jamesl33/goamt/utils"
 	"github.com/jamesl33/goamt/value"
 
 	"github.com/apex/log"
@@ -36,7 +37,7 @@ func markFlagRequired(command *cobra.Command, flag string) {
 }
 
 // transcodeFunc is the function used to transcode entries, used to allow unit testing.
-var transcodeFunc = utils.TranscodeFile
+var transcodeFunc = ffmpeg.Transcode
 
 // subtitlesFunc is the function used to generate subtitles for entries, used to allow unit testing.
 var subtitlesFunc = subtitles.Generate
@@ -44,7 +45,7 @@ var subtitlesFunc = subtitles.Generate
 // upsertEntry updates the hash for the provided entry then upserts it into the SQLite database.
 func upsertEntry(db *database.Database, entry value.Entry) error {
 	var err error
-	entry.Hash, err = utils.HashFile(entry.Path)
+	entry.Hash, err = file.Hash(entry.Path)
 	if err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 
 	// Run on the transcoded file (timestamps may change during transcoding), before the source is removed
 	if transcodeOptions.whisperModel != "" {
-		err = subtitlesFunc(entry.Path, utils.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
+		err = subtitlesFunc(entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
 			transcodeOptions.whisperModel)
 		if err != nil {
 			return errors.Wrap(err, "failed to generate subtitles")
@@ -76,12 +77,12 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int) error {
 		return errors.Wrap(err, "failed to remove source file")
 	}
 
-	err = os.Rename(utils.ReplaceExtension(entry.Path, value.TranscodingExtension),
-		utils.ReplaceExtension(entry.Path, value.TargetExtension))
+	err = os.Rename(file.ReplaceExtension(entry.Path, value.TranscodingExtension),
+		file.ReplaceExtension(entry.Path, value.TargetExtension))
 	if err != nil {
 		return errors.Wrap(err, "failed to rename transcoded file")
 	}
 
-	entry.Path = utils.ReplaceExtension(entry.Path, value.TargetExtension)
+	entry.Path = file.ReplaceExtension(entry.Path, value.TargetExtension)
 	return db.CompleteTranscoding(entry)
 }

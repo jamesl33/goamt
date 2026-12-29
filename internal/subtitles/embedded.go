@@ -20,7 +20,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/jamesl33/goamt/utils"
+	"github.com/jamesl33/goamt/internal/process"
+	"github.com/jamesl33/goamt/internal/slices"
 
 	"github.com/apex/log"
 	"github.com/asticode/go-astisub"
@@ -57,9 +58,9 @@ func extractEmbedded(path, dir string) (*astisub.Subtitles, error) {
 
 		command := exec.Command("ffmpeg", "-y", "-v", "error", "-i", path, "-map", fmt.Sprintf("0:%d", stream.Index), out)
 
-		utils.SetProcessAttributes(command)
+		process.SetAttributes(command)
 
-		output, err := utils.CombinedOutput(command)
+		output, err := process.CombinedOutput(command)
 		if err != nil {
 			log.Errorf("%s", output)
 			return nil, fmt.Errorf("failed to run 'ffmpeg': %w", err)
@@ -87,9 +88,9 @@ func subtitleStreams(path string) ([]stream, error) {
 		path,
 	)
 
-	utils.SetProcessAttributes(command)
+	process.SetAttributes(command)
 
-	output, err := utils.CombinedOutput(command)
+	output, err := process.CombinedOutput(command)
 	if err != nil {
 		log.Errorf("%s", output)
 		return nil, fmt.Errorf("failed to run 'ffprobe': %w", err)
@@ -110,5 +111,5 @@ func subtitleStreams(path string) ([]stream, error) {
 // isEnglishText reports whether a subtitle stream is English text. Matroska defaults an unset language to English, and
 // ffprobe reports that as no language tag at all.
 func isEnglishText(language, codec string) bool {
-	return (language == "" || language == "eng") && !utils.ContainsString(bitmapCodecs, codec)
+	return (language == "" || language == "eng") && !slices.ContainsString(bitmapCodecs, codec)
 }

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -85,9 +86,14 @@ func translateChunk(path, base, model string, gpu int, c chunk) (*astisub.Subtit
 		"-tr",
 		"-osrt",
 		"-of", base,
-		"-dev", strconv.Itoa(gpu),
-		wav,
 	)
+
+	// The GPU index is ignored on macOS (see ffmpeg.Transcode), there is only one
+	if runtime.GOOS != "darwin" {
+		command.Args = append(command.Args, "-dev", strconv.Itoa(gpu))
+	}
+
+	command.Args = append(command.Args, wav)
 
 	process.SetAttributes(command)
 

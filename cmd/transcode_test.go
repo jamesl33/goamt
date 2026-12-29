@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"context"
 	"hash/crc32"
 	"io/ioutil"
 	"path/filepath"
@@ -89,7 +90,7 @@ func TestTranscode(t *testing.T) {
 
 	transcoded := make([]string, 0)
 
-	subtitlesFunc = func(string, string, int, string, subtitles.Judge) error { return nil }
+	subtitlesFunc = func(context.Context, string, string, int, string, subtitles.Judge) error { return nil }
 
 	transcodeFunc = func(path string, _ int) error {
 		transcoded = append(transcoded, path)

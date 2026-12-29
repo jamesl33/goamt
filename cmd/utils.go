@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"context"
 	"os"
 
 	"github.com/jamesl33/goamt/database"
@@ -55,7 +56,7 @@ func upsertEntry(db *database.Database, entry value.Entry) error {
 
 // transcodeEntry transcodes the provided entry on the GPU matching the worker index, note that this entry should
 // already exist in the provided database.
-func transcodeEntry(db *database.Database, entry value.Entry, gpu int, judge subtitles.Judge) error {
+func transcodeEntry(ctx context.Context, db *database.Database, entry value.Entry, gpu int, judge subtitles.Judge) error {
 	log.WithFields(entry).Info("Beginning job to transcode entry")
 
 	err := transcodeFunc(entry.Path, gpu)
@@ -64,7 +65,7 @@ func transcodeEntry(db *database.Database, entry value.Entry, gpu int, judge sub
 	}
 
 	// Run on the transcoded file (timestamps may change during transcoding), before the source is removed
-	err = subtitlesFunc(entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
+	err = subtitlesFunc(ctx, entry.Path, file.ReplaceExtension(entry.Path, value.TranscodingExtension), gpu,
 		transcodeOptions.whisperModel, judge)
 	if err != nil {
 		return errors.Wrap(err, "failed to generate subtitles")

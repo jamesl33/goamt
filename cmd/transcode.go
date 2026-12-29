@@ -171,7 +171,7 @@ func transcode(_ *cobra.Command, _ []string) error {
 			gpu := <-gpus
 			defer func() { gpus <- gpu }()
 
-			return transcodeEntry(db, entry, gpu, judge)
+			return transcodeEntry(ctx, db, entry, gpu, judge)
 		})
 	}
 

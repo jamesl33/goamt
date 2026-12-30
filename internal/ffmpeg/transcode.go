@@ -94,7 +94,9 @@ func firstPass(path string) (*LoudnormStats, error) {
 func hwArgs(gpu int) ([]string, []string) {
 	if runtime.GOOS == "darwin" {
 		in := []string{"-hwaccel", "videotoolbox"}
-		out := []string{"-vcodec", "h264_videotoolbox", "-q:v", "65"}
+		// -q:v is VideoToolbox's constant quality scale (0-100, higher is better). Hardware encoders are less
+		// efficient than x264, so this is set high to favour quality over file size.
+		out := []string{"-vcodec", "h264_videotoolbox", "-q:v", "70"}
 
 		return in, out
 	}
@@ -105,7 +107,8 @@ func hwArgs(gpu int) ([]string, []string) {
 		"-hwaccel_output_format", "vaapi",
 	}
 
-	out := []string{"-vcodec", "h264_vaapi", "-qp", "23"}
+	// -qp is a constant quantiser (lower is better); 20 favours quality over file size.
+	out := []string{"-vcodec", "h264_vaapi", "-qp", "20"}
 
 	return in, out
 }
@@ -125,8 +128,17 @@ func secondPass(path string, lns *LoudnormStats, gpu int) error {
 		"-metadata:s:v", "language=eng",
 		"-sn",
 		"-profile:v", "high",
-		"-level:v", "40",
+		// Level 5.1 allows 4K input; level 4.0 caps out at 1080p.
+		"-level:v", "51",
+		// Move the moov atom to the front so the file can be seeked/streamed before fully downloaded.
+		"-movflags", "+faststart",
 		"-acodec", "aac",
+		// 192k is transparent for stereo; native aac defaults to a lower bitrate, and 5.1 would be starved at
+		// this rate, hence the downmix.
+		"-b:a", "192k",
+		"-ac", "2",
+		// loudnorm resamples to 192kHz internally; resample back to avoid bloated output and player issues.
+		"-ar", "48000",
 		"-af",
 		fmt.Sprintf(
 			"loudnorm=linear=true:measured_i=%s:measured_tp=%s:measured_lra=%s:measured_thresh=%s:offset=%s",

@@ -69,7 +69,7 @@ Only one transcode runs per GPU at a time, since concurrent jobs on one GPU shar
 Each file is transcoded in two ffmpeg passes:
 
 1. Measure loudness with `loudnorm`.
-2. Encode H.264 (`high`, level 4.0, QP 23) and AAC with the measured `loudnorm` values, dropping chapters, metadata and subtitles. The output is written as `<name>.transcoding.mp4`, then renamed to `<name>.mp4`.
+2. Encode H.264 (`high`, level 5.1, QP 20 on VAAPI, quality 70 on VideoToolbox) and stereo AAC (192k, 48kHz) with the measured `loudnorm` values, dropping chapters, metadata and subtitles. The output is written as `<name>.transcoding.mp4`, then renamed to `<name>.mp4`.
 
 ### Subtitles
 
